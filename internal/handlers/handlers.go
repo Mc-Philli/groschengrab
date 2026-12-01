@@ -143,12 +143,14 @@ func (h *Handlers) Settings(w http.ResponseWriter, r *http.Request) {
 		Rules           []models.CategoryRule
 		AccountTypes    []string
 		Backup          backupStatus
+		Push            pushSettingsView
 		ErrorMsg        string
 		SuccessMsg      string
 		Page            string
 		CurrentUserName string
 	}{
 		Backup:          readBackupStatus(backupDir(), time.Now()),
+		Push:            h.pushSettingsView(),
 		Categories:      categories,
 		Accounts:        accounts,
 		Rules:           rules,

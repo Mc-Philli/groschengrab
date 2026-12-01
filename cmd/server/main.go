@@ -11,6 +11,7 @@ import (
 
 	"household-app/internal/db"
 	"household-app/internal/handlers"
+	"household-app/internal/webtls"
 )
 
 func main() {
@@ -59,6 +60,7 @@ func main() {
 	mux.HandleFunc("POST /register", h.Register)
 	mux.HandleFunc("POST /logout", h.Logout)
 	mux.HandleFunc("GET /healthz", h.Health)
+	mux.HandleFunc("GET /sw.js", handlers.ServiceWorker)
 
 	mux.HandleFunc("GET /{$}", h.RequireAuth(h.Dashboard))
 	mux.HandleFunc("GET /settings", h.RequireAuth(h.Settings))
@@ -102,6 +104,11 @@ func main() {
 	mux.HandleFunc("GET /import", h.RequireAuth(h.ImportPage))
 	mux.HandleFunc("POST /import/statement", h.RequireAuth(h.PreviewImport))
 	mux.HandleFunc("POST /import/statement/confirm", h.RequireAuth(h.ConfirmImport))
+	mux.HandleFunc("GET /push/key", h.RequireAuth(h.PushKey))
+	mux.HandleFunc("POST /push/subscribe", h.RequireAuth(h.PushSubscribe))
+	mux.HandleFunc("POST /push/unsubscribe", h.RequireAuth(h.PushUnsubscribe))
+	mux.HandleFunc("POST /push/test", h.RequireAuth(h.PushTest))
+	mux.HandleFunc("POST /push/settings", h.RequireAuth(h.PushSettings))
 	mux.HandleFunc("POST /rules", h.RequireAuth(h.CreateRule))
 	mux.HandleFunc("POST /rules/{id}/delete", h.RequireAuth(h.DeleteRule))
 	mux.HandleFunc("GET /api/networth-history", h.RequireAuth(h.NetWorthHistory))
@@ -117,8 +124,28 @@ func main() {
 	if addr == "" {
 		addr = ":8080"
 	}
-	log.Printf("Server läuft auf %s", addr)
-	if err := http.ListenAndServe(addr, mux); err != nil {
-		log.Fatal(err)
+
+	// HTTPS (siehe deploy/setup-https.sh): Mit Zertifikat läuft die App
+	// zusätzlich auf APP_TLS_ADDR (Standard :443), und Aufrufe über HTTP
+	// von anderen Geräten werden auf https://APP_PUBLIC_HOST umgeleitet.
+	certFile, keyFile := os.Getenv("APP_TLS_CERT"), os.Getenv("APP_TLS_KEY")
+	if certFile == "" || keyFile == "" {
+		log.Printf("Server läuft auf %s", addr)
+		log.Fatal(http.ListenAndServe(addr, mux))
 	}
+	loader, err := webtls.NewLoader(certFile, keyFile)
+	if err != nil {
+		log.Fatalf("HTTPS-Zertifikat konnte nicht geladen werden: %v", err)
+	}
+	tlsAddr := os.Getenv("APP_TLS_ADDR")
+	if tlsAddr == "" {
+		tlsAddr = ":443"
+	}
+	go func() {
+		log.Printf("HTTP läuft auf %s (leitet auf HTTPS um)", addr)
+		log.Fatal(http.ListenAndServe(addr, webtls.RedirectToHTTPS(os.Getenv("APP_PUBLIC_HOST"), mux)))
+	}()
+	srv := &http.Server{Addr: tlsAddr, Handler: mux, TLSConfig: loader.TLSConfig()}
+	log.Printf("HTTPS läuft auf %s", tlsAddr)
+	log.Fatal(srv.ListenAndServeTLS("", ""))
 }

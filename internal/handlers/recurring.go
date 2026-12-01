@@ -132,6 +132,15 @@ func (h *Handlers) executeRecurring(x models.RecurringTransaction, due, bookOn s
 // ein Termin aufs Wochenende oder einen Bankfeiertag, wird er erst am
 // nächsten Werktag (mit dessen Datum) gebucht.
 func (h *Handlers) RunDueRecurring(today string) (executed int, errs []string) {
+	return h.runDueRecurring(today, nil)
+}
+
+// runDueRecurring meldet jede Buchung und jeden neuen Fehler an report
+// (für Push-Nachrichten aus dem stündlichen Lauf; nil = nicht melden).
+func (h *Handlers) runDueRecurring(today string, report func(runEvent)) (executed int, errs []string) {
+	if report == nil {
+		report = func(runEvent) {}
+	}
 	recurringRunMu.Lock()
 	defer recurringRunMu.Unlock()
 
@@ -156,10 +165,14 @@ func (h *Handlers) RunDueRecurring(today string) (executed int, errs []string) {
 				msg := fmt.Sprintf("Dauerauftrag %s (%s): %v", recurringTitle(x), due, err)
 				errs = append(errs, msg)
 				_, _ = h.db.Exec(`UPDATE recurring_transactions SET last_error = ? WHERE id = ?`, msg, x.ID)
+				if msg != x.LastError { // jeden Fehler nur einmal melden
+					report(runEvent{Failed: true, Text: msg})
+				}
 				break
 			}
 			x.LastExecutedOn = due
 			executed++
+			report(runEvent{Text: recurringEventText(x, bookOn)})
 		}
 	}
 	return executed, errs
@@ -184,12 +197,16 @@ func (h *Handlers) StartScheduler() {
 		time.Sleep(20 * time.Second)
 		for {
 			today := time.Now().Format("2006-01-02")
-			if n, errs := h.RunDueRecurring(today); n > 0 || len(errs) > 0 {
+			var rec, sav []runEvent
+			if n, errs := h.runDueRecurring(today, func(e runEvent) { rec = append(rec, e) }); n > 0 || len(errs) > 0 {
 				logRun("Daueraufträge", n, errs)
 			}
-			if n, errs := h.RunDueSavingsPlans(today); n > 0 || len(errs) > 0 {
+			if n, errs := h.runDueSavingsPlans(today, func(e runEvent) { sav = append(sav, e) }); n > 0 || len(errs) > 0 {
 				logRun("Sparpläne", n, errs)
 			}
+			h.notifyRun("Dauerauftrag", "Daueraufträge", "/recurring", rec)
+			h.notifyRun("Sparplan", "Sparpläne", "/depot#sparplaene", sav)
+			h.runNotificationChecks(time.Now())
 			time.Sleep(time.Hour)
 		}
 	}()

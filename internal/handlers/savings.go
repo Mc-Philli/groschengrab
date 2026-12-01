@@ -152,6 +152,15 @@ func (h *Handlers) executeSavingsPlan(p models.SavingsPlan, due, date string) er
 // (z. B. wenn der Pi aus war). Schlägt eine Ausführung fehl (meist: Kurs
 // nicht verfügbar), wird sie beim nächsten Lauf erneut versucht.
 func (h *Handlers) RunDueSavingsPlans(today string) (executed int, errs []string) {
+	return h.runDueSavingsPlans(today, nil)
+}
+
+// runDueSavingsPlans meldet Käufe und neue Fehler an report (siehe
+// runDueRecurring).
+func (h *Handlers) runDueSavingsPlans(today string, report func(runEvent)) (executed int, errs []string) {
+	if report == nil {
+		report = func(runEvent) {}
+	}
 	// Stündliche Prüfung und Knopf "Jetzt ausführen" dürfen nicht gleichzeitig
 	// laufen, sonst würde doppelt gebucht.
 	savingsRunMu.Lock()
@@ -179,10 +188,14 @@ func (h *Handlers) RunDueSavingsPlans(today string) (executed int, errs []string
 				msg := fmt.Sprintf("Sparplan %s (%s): %v", depotDisplayName(p.Depot), due, err)
 				errs = append(errs, msg)
 				_, _ = h.db.Exec(`UPDATE savings_plans SET last_error = ? WHERE id = ?`, msg, p.ID)
+				if msg != p.LastError {
+					report(runEvent{Failed: true, Text: msg})
+				}
 				break
 			}
 			p.LastExecutedOn = due
 			executed++
+			report(runEvent{Text: fmt.Sprintf("%s: %s investiert (%s)", depotDisplayName(p.Depot), FormatCHF(p.Amount), germanDate(bookOn))})
 		}
 	}
 	return executed, errs
