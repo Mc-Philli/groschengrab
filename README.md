@@ -189,7 +189,11 @@ Fertig:
 - Sonstige Assets (Immobilie, Fahrzeug, Säule 3a, Bargeld, Schulden, …)
   mit Wertverlauf
 - Total Vermögen und Vermögensentwicklung = Konten + Depots + sonstige Assets
-- Diagramme: Vermögens- und Depotverlauf, Sankey Einnahmen/Ausgaben
+- Diagramme: Vermögens- und Depotverlauf
+- Analyse-Seite pro Monat: senkrechtes Sankey (Einnahmen → Kategorien und
+  Sparen, mit Anteil in %), Karten für Ausgaben, Sparen (mit Sparquote) und
+  Einnahmen mit Verlauf der letzten 6 Monate; Kategorien als Kacheln, die
+  aufgeklappt die Buchungen zeigen. Grafiken als SVG direkt vom Server
 - Nächtliches Datenbank-Backup auf dem Pi inkl. Wiederherstellung, optional
   mit Kopie auf USB-Stick/Cloud; Status in den Einstellungen
 - Handytaugliches Layout mit Dunkelmodus

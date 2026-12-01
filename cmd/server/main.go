@@ -107,7 +107,6 @@ func main() {
 	mux.HandleFunc("GET /api/networth-history", h.RequireAuth(h.NetWorthHistory))
 	mux.HandleFunc("GET /api/depot-history", h.RequireAuth(h.DepotHistory))
 	mux.HandleFunc("GET /report", h.RequireAuth(h.ReportPage))
-	mux.HandleFunc("GET /api/sankey", h.RequireAuth(h.SankeyData))
 	_ = mime.AddExtensionType(".webmanifest", "application/manifest+json")
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.Dir("web/static"))))
 
