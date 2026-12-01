@@ -7,26 +7,109 @@
     {{template "appmeta"}}
     <meta name="theme-color" content="#f6f4f0" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
-    <title>Auswertung – Haushalts-App</title>
+    <title>Analyse – Haushalts-App</title>
     <link rel="stylesheet" href="{{static "style.css"}}">
 </head>
 <body>
     {{template "nav" .}}
-    <main>
-        <section class="card">
-            <h2>Einnahmen &amp; Ausgaben</h2>
-            <div class="month-selector">
-                <button type="button" id="sankey-prev-month">◀</button>
-                <span id="sankey-month-label"></span>
-                <button type="button" id="sankey-next-month">▶</button>
+    <main class="analysis">
+        <div class="analysis-head">
+            <div>
+                <div class="analysis-head-label">Einnahmen · {{.MonthLabel}}</div>
+                <div class="analysis-head-amount">+ {{.IncomeWhole}}<small>.{{.IncomeCents}}</small></div>
             </div>
-            <div class="chart-box chart-box-tall"><canvas id="sankey-chart"></canvas></div>
-            <p id="sankey-empty-hint" class="empty-hint" style="display:none">Keine Einnahmen oder Ausgaben in diesem Monat.</p>
+            <nav class="month-switch" aria-label="Monat wählen">
+                <a href="{{.PrevURL}}" aria-label="Vormonat">‹</a>
+                <span>{{.MonthShort}}</span>
+                {{if .NextURL}}<a href="{{.NextURL}}" aria-label="Nächster Monat">›</a>{{else}}<span class="disabled" aria-hidden="true">›</span>{{end}}
+            </nav>
+        </div>
+
+        {{if .Sankey}}
+        <section class="analysis-sankey">{{.Sankey}}</section>
+        {{if gt .Expense .Income}}{{if .Income}}<p class="hint-text">Diesen Monat wurde mehr ausgegeben als eingenommen (hell: über den Einnahmen).</p>{{end}}{{end}}
+        {{else if .Income}}
+        {{else if .HasData}}
+        <section class="card"><p class="empty-hint">Im {{.MonthLabel}} sind noch keine Einnahmen gebucht. Die Verteilung erscheint, sobald z. B. der Lohn da ist – <a href="{{.PrevURL}}">Vormonat ansehen</a>.</p></section>
+        {{else}}
+        <section class="card"><p class="empty-hint">Keine Einnahmen oder Ausgaben im {{.MonthLabel}}. <a href="{{.PrevURL}}">Vormonat ansehen</a></p></section>
+        {{end}}
+
+        <section class="card analysis-card">
+            <header class="analysis-card-head">
+                <span class="analysis-card-icon expense" aria-hidden="true">↘</span>
+                <div>
+                    <h2>Ausgaben</h2>
+                    <div class="analysis-card-sub">{{chf .Expense}}</div>
+                </div>
+            </header>
+            <div class="analysis-chart">{{.ExpenseChart}}</div>
+            {{if .Expenses}}
+            <div class="cat-grid">
+                {{range .Expenses}}{{template "cattile" .}}{{end}}
+            </div>
+            {{end}}
+        </section>
+
+        <section class="card analysis-card">
+            <header class="analysis-card-head">
+                <span class="analysis-card-icon savings" aria-hidden="true">📈</span>
+                <div>
+                    <h2>Sparen</h2>
+                    <div class="analysis-card-sub">{{chf .Savings}}</div>
+                </div>
+                {{if .SavingsRate}}<span class="analysis-card-extra" title="Sparquote: Anteil der Einnahmen">{{.SavingsRate}}</span>{{end}}
+            </header>
+            <div class="analysis-chart">{{.SavingsChart}}</div>
+            {{if .SavingsItems}}
+            <details class="cat-list">
+                <summary>{{len .SavingsItems}} Sparbuchung(en)</summary>
+                {{template "catitems" .SavingsItems}}
+            </details>
+            {{end}}
+            <p class="hint-text">Sparplan-Käufe und Umbuchungen aufs Spar-/Depotkonto. Die Prozentzahl ist die Sparquote.</p>
+        </section>
+
+        <section class="card analysis-card">
+            <header class="analysis-card-head">
+                <span class="analysis-card-icon income" aria-hidden="true">↗</span>
+                <div>
+                    <h2>Einnahmen</h2>
+                    <div class="analysis-card-sub">+ {{chf .Income}}</div>
+                </div>
+            </header>
+            <div class="analysis-chart">{{.IncomeChart}}</div>
+            {{if .Incomes}}
+            <div class="cat-grid">
+                {{range .Incomes}}{{template "cattile" .}}{{end}}
+            </div>
+            {{end}}
         </section>
     </main>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-sankey"></script>
-    <script src="{{static "charts.js"}}"></script>
 </body>
 </html>
+{{end}}
+
+{{define "cattile"}}
+<details class="cat-tile" style="--cat: {{.Color}}">
+    <summary>
+        <span class="cat-tile-icon" aria-hidden="true">{{.Icon}}</span>
+        <span class="cat-tile-name">{{.Name}}</span>
+        <span class="cat-tile-amount">{{chf .Amount}}</span>
+        <span class="cat-tile-chev" aria-hidden="true">›</span>
+    </summary>
+    {{template "catitems" .Items}}
+</details>
+{{end}}
+
+{{define "catitems"}}
+<ul class="cat-items">
+    {{range .}}
+    <li><a href="/transactions/{{.ID}}/edit">
+        <span class="cat-item-date">{{.Date}}</span>
+        <span class="cat-item-desc">{{.Description}}</span>
+        <span class="cat-item-amount num">{{chf .Amount}}</span>
+    </a></li>
+    {{end}}
+</ul>
 {{end}}
