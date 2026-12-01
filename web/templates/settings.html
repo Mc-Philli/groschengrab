@@ -180,6 +180,35 @@
             </div>
             <p class="hint-text">Das Import-Format entspricht genau dem Export. Am einfachsten: erst exportieren, in Excel/Numbers bearbeiten, dann wieder importieren. Konten beim Buchungs-Import müssen bereits existieren (Zuordnung über den Namen).</p>
         </section>
+        <section class="card" id="push">
+            <h2>Benachrichtigungen</h2>
+            <div id="push-device" class="push-device">
+                <p id="push-status" class="hint-text">Prüfe dieses Gerät …</p>
+                <button type="button" class="btn btn-primary" id="push-on" hidden>🔔 Auf diesem Gerät aktivieren</button>
+                <button type="button" class="btn btn-secondary" id="push-off" hidden>Auf diesem Gerät abschalten</button>
+            </div>
+            {{with .Push}}
+            {{if .Devices}}<p class="hint-text">Angemeldete Geräte: {{range $i, $d := .Devices}}{{if $i}}, {{end}}{{$d}}{{end}}</p>{{end}}
+            <form method="POST" action="/push/settings" class="push-types">
+                {{range .Types}}
+                <label class="push-type">
+                    <input type="checkbox" name="notify_{{.Key}}" value="1" {{if .Enabled}}checked{{end}}>
+                    <span><strong>{{.Label}}</strong><br><span class="hint-text">{{.Hint}}</span></span>
+                </label>
+                {{end}}
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Speichern</button>
+                </div>
+            </form>
+            {{if .Devices}}
+            <form method="POST" action="/push/test">
+                <button type="submit" class="btn btn-secondary btn-small">Test-Nachricht senden</button>
+            </form>
+            {{end}}
+            {{end}}
+        </section>
+        <script src="{{static "push.js"}}"></script>
+
         <section class="card" id="backups">
             <h2>Backups</h2>
             {{with .Backup}}{{if .Found}}

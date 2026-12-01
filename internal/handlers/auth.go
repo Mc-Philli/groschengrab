@@ -72,7 +72,7 @@ func (h *Handlers) userFromSession(r *http.Request) (*models.User, bool) {
 	return &u, true
 }
 
-func (h *Handlers) createSession(w http.ResponseWriter, userID int64) error {
+func (h *Handlers) createSession(w http.ResponseWriter, r *http.Request, userID int64) error {
 	token, err := generateToken()
 	if err != nil {
 		return err
@@ -91,6 +91,7 @@ func (h *Handlers) createSession(w http.ResponseWriter, userID int64) error {
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   r.TLS != nil, // über HTTPS nie unverschlüsselt mitschicken
 		SameSite: http.SameSiteLaxMode,
 		Expires:  expiresAt,
 	})
@@ -146,7 +147,7 @@ func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.createSession(w, u.ID); err != nil {
+	if err := h.createSession(w, r, u.ID); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -233,7 +234,7 @@ func (h *Handlers) Register(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		if err := h.createSession(w, id); err != nil {
+		if err := h.createSession(w, r, id); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
@@ -253,7 +254,7 @@ func (h *Handlers) Register(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	if err := h.createSession(w, existingID); err != nil {
+	if err := h.createSession(w, r, existingID); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

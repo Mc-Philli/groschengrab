@@ -2109,3 +2109,28 @@ td.num .cell-sub {
     font-size: 0.62em;
     font-weight: 600;
 }
+
+/* Benachrichtigungen */
+.push-device {
+    margin-bottom: 1rem;
+}
+.push-device .hint-text {
+    margin-top: 0;
+}
+.push-types {
+    display: grid;
+    gap: 10px;
+}
+.push-type {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-weight: normal;
+}
+.push-type input {
+    margin-top: 4px;
+    flex-shrink: 0;
+}
+.push-type .hint-text {
+    font-size: 0.82rem;
+}

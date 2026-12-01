@@ -53,6 +53,30 @@ Sobald du auf `main` pushst, läuft automatisch `.github/workflows/deploy.yml`:
 Tests → Build → Dienst stoppen → neues Binary einspielen → Dienst starten →
 Health-Check. Die App ist danach unter `http://<pi-ip>:8080` erreichbar.
 
+## HTTPS (für Push-Nachrichten aufs iPhone)
+
+Push-Nachrichten verlangt iOS nur von Web-Apps mit HTTPS. Die App bleibt
+dabei nur im Heimnetz/VPN erreichbar, es wird kein Port geöffnet:
+
+1. Auf [duckdns.org](https://www.duckdns.org) anmelden, einen Namen anlegen
+   (z. B. `haushalt-abc12`) und den Token kopieren.
+2. Auf dem Pi im Repo-Ordner:
+   ```bash
+   ./deploy/setup-https.sh haushalt-abc12 <token>
+   ```
+   Das Skript lässt den Namen auf die interne Adresse des Pi zeigen, holt per
+   [acme.sh](https://github.com/acmesh-official/acme.sh) ein Zertifikat von
+   Let's Encrypt (über einen DNS-Eintrag, erneuert sich automatisch) und
+   startet die App neu. Sie läuft dann auf `https://haushalt-abc12.duckdns.org`;
+   `http://<pi-ip>:8080` leitet dorthin um.
+3. Fritzbox: Heimnetz → Netzwerk → Netzwerkeinstellungen → DNS-Rebind-Schutz →
+   den Namen als Ausnahme eintragen, und dem Pi eine feste IP geben.
+4. iPhone: die neue Adresse in Safari öffnen und die App neu zum
+   Home-Bildschirm hinzufügen.
+
+Eine eigene Domain geht genauso, wenn ihr DNS-Anbieter von acme.sh
+unterstützt wird; dann im Skript `dns_duckdns` ersetzen.
+
 ## Backups
 
 Die Datenbank wird **jede Nacht um ca. 3 Uhr** gesichert und zusätzlich
@@ -221,6 +245,12 @@ Fertig:
   Betrag, Datum, Händler und Kategorie (per Regel) werden ins Formular
   eingetragen; du prüfst und buchst. Das Foto wird nicht gespeichert. Braucht
   `tesseract-ocr` und `tesseract-ocr-deu` (installiert `setup-pi.sh`)
+
+- HTTPS über DuckDNS + Let's Encrypt (nur im Heimnetz/VPN), siehe Abschnitt „HTTPS"
+- Push-Nachrichten aufs iPhone (Einstellungen → Benachrichtigungen, je Art
+  abschaltbar): Fehler bei Daueraufträgen/Sparplänen, automatische Buchungen,
+  Backup-Probleme, Monatsabschluss am 1., Erinnerungen (Kontoauszug-Import,
+  Asset-Werte). Braucht HTTPS und die App vom Home-Bildschirm (iOS 16.4+)
 
 Offen:
 

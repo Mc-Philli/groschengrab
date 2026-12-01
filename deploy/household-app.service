@@ -7,6 +7,11 @@ Type=simple
 WorkingDirectory=/opt/household-app
 ExecStart=/opt/household-app/household-app
 Environment=APP_DB_PATH=/opt/household-app/data/app.db
+# HTTPS-Einstellungen (APP_TLS_CERT, APP_TLS_KEY, APP_PUBLIC_HOST), angelegt
+# von deploy/setup-https.sh. Fehlt die Datei, läuft die App nur über HTTP.
+EnvironmentFile=-/opt/household-app/app.env
+# Erlaubt Port 443 ohne root-Rechte.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
 Restart=on-failure
 # Wird von deploy/setup-pi.sh automatisch auf den echten Benutzernamen gesetzt
 User=pi
