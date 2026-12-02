@@ -50,11 +50,29 @@ chmod 700 "$TLS_DIR"
     --key-file "$TLS_DIR/key.pem" \
     --fullchain-file "$TLS_DIR/cert.pem"
 
+# Port 443: Läuft k3s mit Traefik, gehört 443 dem Traefik (er fängt den
+# Verkehr per Firewall-Regel ab). Dann lauscht die App intern auf 8443 und
+# Traefik reicht Anfragen für unseren Namen verschlüsselt durch.
+TLS_PORT=443
+PUBLIC="$HOST"
+if command -v k3s >/dev/null && sudo k3s kubectl get svc -n kube-system traefik >/dev/null 2>&1; then
+    echo "== k3s-Traefik belegt Port 443: Weiterleitung für $HOST einrichten =="
+    TLS_PORT=8443
+    sed -e "s/__HOST__/$HOST/g" -e "s/__IP__/$IP/g" "$SCRIPT_DIR/k3s-traefik-passthrough.yaml" \
+        | sudo k3s kubectl apply -f -
+elif sudo ss -tlnH 'sport = :443' | grep -q .; then
+    echo "!! Port 443 ist schon belegt (siehe 'sudo ss -tlnp | grep :443')."
+    echo "   Die App nutzt deshalb Port 8443: https://$HOST:8443"
+    TLS_PORT=8443
+    PUBLIC="$HOST:8443"
+fi
+
 echo "== App-Einstellungen schreiben =="
 cat > "$APP_DIR/app.env" <<CONF
 APP_TLS_CERT=$TLS_DIR/cert.pem
 APP_TLS_KEY=$TLS_DIR/key.pem
-APP_PUBLIC_HOST=$HOST
+APP_TLS_ADDR=:$TLS_PORT
+APP_PUBLIC_HOST=$PUBLIC
 CONF
 
 echo "== Dienst aktualisieren und neu starten =="
@@ -67,7 +85,10 @@ curl -fsS http://localhost:8080/healthz >/dev/null && echo "App läuft."
 
 cat <<DONE
 
-Fertig. Noch zwei Schritte:
+Fertig. Prüfen (sollte 200 ausgeben, sobald Schritt 1 erledigt ist):
+   curl -s https://$PUBLIC/healthz -o /dev/null -w "%{http_code}\\n"
+
+Noch zwei Schritte:
 
 1. Fritzbox: Heimnetz → Netzwerk → Netzwerkeinstellungen → DNS-Rebind-Schutz
    → „$HOST" als Ausnahme eintragen. Sonst blockiert die Fritzbox den Namen,
@@ -75,6 +96,6 @@ Fertig. Noch zwei Schritte:
    Am besten gibst du dem Pi dort auch eine feste IP (Heimnetz → Netzwerk →
    Pi → „Diesem Netzwerkgerät immer die gleiche IPv4-Adresse zuweisen").
 
-2. iPhone: https://$HOST in Safari öffnen, die alte App vom Home-Bildschirm
+2. iPhone: https://$PUBLIC in Safari öffnen, die alte App vom Home-Bildschirm
    löschen und neu hinzufügen (Teilen → „Zum Home-Bildschirm").
 DONE

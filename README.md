@@ -69,6 +69,11 @@ dabei nur im Heimnetz/VPN erreichbar, es wird kein Port geöffnet:
    Let's Encrypt (über einen DNS-Eintrag, erneuert sich automatisch) und
    startet die App neu. Sie läuft dann auf `https://haushalt-abc12.duckdns.org`;
    `http://<pi-ip>:8080` leitet dorthin um.
+   Läuft auf dem Pi k3s, gehört Port 443 dem eingebauten Traefik. Das Skript
+   erkennt das: Die App lauscht dann intern auf 8443, und Traefik reicht
+   Anfragen für den DuckDNS-Namen verschlüsselt an sie durch
+   (`deploy/k3s-traefik-passthrough.yaml`). Andere Seiten im Traefik bleiben
+   unberührt. Ist 443 anders belegt, läuft die App auf `:8443` in der Adresse.
 3. Fritzbox: Heimnetz → Netzwerk → Netzwerkeinstellungen → DNS-Rebind-Schutz →
    den Namen als Ausnahme eintragen, und dem Pi eine feste IP geben.
 4. iPhone: die neue Adresse in Safari öffnen und die App neu zum

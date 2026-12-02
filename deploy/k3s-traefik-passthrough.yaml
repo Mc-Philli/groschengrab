@@ -1,0 +1,46 @@
+# Leitet HTTPS-Anfragen an __HOST__ vom Traefik in k3s (Port 443) unverändert
+# an die Haushalts-App auf dem Pi weiter (__IP__:8443). Traefik entschlüsselt
+# nichts ("passthrough"), die App zeigt ihr eigenes Let's-Encrypt-Zertifikat.
+# Andere Seiten im Traefik sind nicht betroffen, es zählt nur der Name.
+#
+# Wird von deploy/setup-https.sh ausgefüllt und mit
+#   sudo k3s kubectl apply -f -
+# eingespielt.
+apiVersion: v1
+kind: Service
+metadata:
+  name: haushalts-app
+  namespace: default
+spec:
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8443
+---
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: haushalts-app
+  namespace: default
+subsets:
+  - addresses:
+      - ip: __IP__
+    ports:
+      - name: https
+        port: 8443
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: haushalts-app
+  namespace: default
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: HostSNI(`__HOST__`)
+      services:
+        - name: haushalts-app
+          port: 8443
+  tls:
+    passthrough: true
