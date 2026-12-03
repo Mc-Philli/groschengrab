@@ -18,9 +18,14 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: '1.26'
+          # Kein Actions-Cache: Auf dem Pi bleiben Modul- und Build-Cache
+          # (~/go/pkg/mod, ~/.cache/go-build) ohnehin zwischen den Läufen
+          # liegen. Der Cache hat bei jedem Lauf ~780 MB von GitHub geladen
+          # und wieder hochzuladen versucht – rund 4 Minuten pro Deploy.
+          cache: false
 
       - name: Abhängigkeiten laden
-        run: go mod tidy
+        run: go mod download
 
       - name: Tests ausführen
         run: |
@@ -55,6 +60,10 @@ jobs:
         run: sudo systemctl start household-app
 
       - name: Health-Check
+        # Wartet nur so lange, bis die App antwortet (höchstens 20 s).
         run: |
-          sleep 2
+          for i in $(seq 1 40); do
+            curl -fs http://localhost:8080/healthz && exit 0
+            sleep 0.5
+          done
           curl -f http://localhost:8080/healthz
