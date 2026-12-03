@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -166,6 +167,7 @@ func (h *Handlers) EditTransactionPage(w http.ResponseWriter, r *http.Request) {
 		UserName        string
 		CreatedAt       string
 		Recurring       bool
+		Back            string
 		ErrorMsg        string
 		SuccessMsg      string
 		Page            string
@@ -177,6 +179,7 @@ func (h *Handlers) EditTransactionPage(w http.ResponseWriter, r *http.Request) {
 		UserName:        userName,
 		CreatedAt:       created,
 		Recurring:       recurringID.Valid,
+		Back:            safeBack(r.URL.Query().Get("back")),
 		ErrorMsg:        r.URL.Query().Get("error"),
 		Page:            "home",
 		CurrentUserName: currentUser(r).Name,
@@ -199,7 +202,11 @@ func (h *Handlers) UpdateTransaction(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	done := safeBack(r.FormValue("back"))
 	back := fmt.Sprintf("/transactions/%d/edit", id)
+	if done != "" {
+		back += "?back=" + url.QueryEscape(done)
+	}
 
 	f, msg := parseTxForm(r)
 	if msg == "" {
@@ -227,7 +234,7 @@ func (h *Handlers) UpdateTransaction(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	redirectWithMessage(w, r, "/", "success", "Buchung geändert.")
+	redirectWithMessage(w, r, orHome(done), "success", "Buchung geändert.")
 }
 
 func (h *Handlers) updateTransaction(id int64, f txForm, bookedAt string) error {

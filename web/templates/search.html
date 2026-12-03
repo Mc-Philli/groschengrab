@@ -1,0 +1,112 @@
+{{define "search.html"}}
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    {{template "appmeta"}}
+    <meta name="theme-color" content="#f6f4f0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
+    <title>Buchungen suchen – Haushalts-App</title>
+    <link rel="stylesheet" href="{{static "style.css"}}">
+</head>
+<body>
+    {{template "nav" .}}
+    <main>
+        {{if .ErrorMsg}}
+        <div class="banner banner-error">⚠️ {{.ErrorMsg}}</div>
+        {{end}}
+        {{if .SuccessMsg}}
+        <div class="banner banner-success">✅ {{.SuccessMsg}}</div>
+        {{end}}
+
+        <a href="/" class="back-link">← Start</a>
+
+        <section class="card">
+            <h2>Buchungen suchen</h2>
+            {{with .Filter}}
+            <form method="GET" action="/transactions" class="search-form">
+                <div class="search-row">
+                    <input type="search" name="q" value="{{.Q}}" placeholder="z. B. Coop, Miete, Netflix" aria-label="Suchtext" autocomplete="off" {{if not $.Filter.Active}}autofocus{{end}}>
+                    <button type="submit" class="btn btn-primary">Suchen</button>
+                </div>
+                <details class="search-filters" {{if .MoreActive}}open{{end}}>
+                    <summary>Filter{{if .MoreActive}} · aktiv{{end}}</summary>
+                    <div class="form-grid">
+                        <label>Kategorie<br>
+                            <select name="category">
+                                <option value="">Alle</option>
+                                <option value="-" {{if eq .Category "-"}}selected{{end}}>– ohne Kategorie –</option>
+                                {{$c := .Category}}{{range $.Categories}}<option value="{{.}}" {{if eq . $c}}selected{{end}}>{{.}}</option>{{end}}
+                            </select>
+                        </label>
+                        <label>Konto<br>
+                            <select name="account">
+                                <option value="">Alle</option>
+                                {{$a := .Account}}{{range $.Accounts}}<option value="{{.ID}}" {{if eq .ID $a}}selected{{end}}>{{.Name}}</option>{{end}}
+                            </select>
+                        </label>
+                        <label>Art<br>
+                            <select name="kind">
+                                <option value="">Alle</option>
+                                <option value="expense" {{if eq .Kind "expense"}}selected{{end}}>Ausgaben</option>
+                                <option value="income" {{if eq .Kind "income"}}selected{{end}}>Einnahmen</option>
+                                <option value="transfer" {{if eq .Kind "transfer"}}selected{{end}}>Umbuchungen</option>
+                            </select>
+                        </label>
+                        <label>Von<br><input type="date" name="from" value="{{.From}}"></label>
+                        <label>Bis<br><input type="date" name="to" value="{{.To}}"></label>
+                        <label>Betrag von<br><input type="text" name="min" value="{{.Min}}" inputmode="decimal" placeholder="0.00"></label>
+                        <label>Betrag bis<br><input type="text" name="max" value="{{.Max}}" inputmode="decimal" placeholder="0.00"></label>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Filter anwenden</button>
+                        {{if $.Filter.Active}}<a href="/transactions" class="btn btn-secondary">Zurücksetzen</a>{{end}}
+                    </div>
+                </details>
+            </form>
+            {{end}}
+        </section>
+
+        {{if not .ErrorMsg}}
+        <section class="card">
+            <h2>{{if .Filter.Active}}{{.Totals.Count}} Treffer{{else}}Alle Buchungen <span class="collapsible-meta">{{.Totals.Count}}</span>{{end}}</h2>
+            {{if .Totals.Count}}
+            <div class="stat-tiles">
+                {{if .Totals.Expense}}
+                <div class="stat-tile">
+                    <span class="stat-label">⬇️ Ausgaben</span>
+                    <span class="stat-value amount-expense">−{{chf .Totals.Expense}}</span>
+                </div>
+                {{end}}
+                {{if .Totals.Income}}
+                <div class="stat-tile">
+                    <span class="stat-label">⬆️ Einnahmen</span>
+                    <span class="stat-value amount-income">{{chf .Totals.Income}}</span>
+                </div>
+                {{end}}
+                {{if .Totals.Transfer}}
+                <div class="stat-tile">
+                    <span class="stat-label">🔄 Umbuchungen</span>
+                    <span class="stat-value amount-transfer">{{chf .Totals.Transfer}}</span>
+                </div>
+                {{end}}
+                {{if and .Totals.Expense .Totals.Income}}
+                <div class="stat-tile">
+                    <span class="stat-label">Saldo</span>
+                    <span class="stat-value {{if lt .Totals.Net 0.0}}amount-expense{{else}}amount-income{{end}}">{{chf .Totals.Net}}</span>
+                </div>
+                {{end}}
+            </div>
+            {{template "txtable" (dict "Rows" .Transactions "Back" .BackURL)}}
+            {{if .Truncated}}<p class="hint-text">{{.Truncated}}</p>{{end}}
+            {{else}}
+            <p class="empty-hint">Keine Buchungen gefunden.{{if .Filter.Active}} <a href="/transactions">Filter zurücksetzen</a>{{end}}</p>
+            {{end}}
+            <p class="hint-text">Der Suchtext findet Beschreibung und Kategorie. Eine Buchung antippen öffnet sie zum Bearbeiten. Umbuchungen zählen nicht zum Saldo.</p>
+        </section>
+        {{end}}
+    </main>
+</body>
+</html>
+{{end}}

@@ -70,6 +70,7 @@ func main() {
 	mux.HandleFunc("POST /accounts/{id}/delete", h.RequireAuth(h.DeleteAccount))
 	mux.HandleFunc("POST /settings/reset", h.RequireAuth(h.ResetData))
 	mux.HandleFunc("POST /transactions", h.RequireAuth(h.CreateTransaction))
+	mux.HandleFunc("GET /transactions", h.RequireAuth(h.SearchPage))
 	mux.HandleFunc("GET /transactions/new", h.RequireAuth(h.NewTransactionPage))
 	mux.HandleFunc("POST /api/receipt", h.RequireAuth(h.ScanReceipt))
 	mux.HandleFunc("GET /transactions/{id}/edit", h.RequireAuth(h.EditTransactionPage))
