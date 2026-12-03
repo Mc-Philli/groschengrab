@@ -2157,3 +2157,101 @@ td.num .cell-sub {
 .day-pct {
     font-weight: 600;
 }
+
+/* Depot: Aufteilung (Ring-Diagramm) */
+.alloc-radio {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+.alloc-tabs label {
+    cursor: pointer;
+}
+.alloc-panel {
+    display: none;
+}
+#alloc-etf:checked ~ .alloc-panel-etf,
+#alloc-region:checked ~ .alloc-panel-region,
+#alloc-currency:checked ~ .alloc-panel-currency {
+    display: block;
+}
+#alloc-etf:checked ~ .alloc-tabs label[for="alloc-etf"],
+#alloc-region:checked ~ .alloc-tabs label[for="alloc-region"],
+#alloc-currency:checked ~ .alloc-tabs label[for="alloc-currency"] {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow);
+}
+.alloc-radio:focus-visible ~ .alloc-tabs {
+    box-shadow: var(--focus);
+}
+.alloc-body {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 1.25rem;
+    align-items: center;
+    margin-top: 0.75rem;
+}
+@media (max-width: 560px) {
+    .alloc-body {
+        grid-template-columns: 1fr;
+    }
+    .alloc-chart {
+        max-width: 200px;
+        margin: 0 auto;
+    }
+}
+.donut {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.donut-pct {
+    font-size: 22px;
+    font-weight: 700;
+    text-anchor: middle;
+    fill: var(--text);
+    font-family: var(--font);
+}
+.donut-label {
+    font-size: 10.5px;
+    text-anchor: middle;
+    fill: var(--text-muted);
+    font-family: var(--font);
+}
+.alloc-legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.alloc-legend li {
+    display: grid;
+    grid-template-columns: 12px 1fr auto;
+    gap: 10px;
+    align-items: start;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+}
+.alloc-legend li:last-child {
+    border-bottom: none;
+}
+.alloc-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-top: 4px;
+}
+.alloc-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.alloc-pct {
+    text-align: right;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.alloc-pct .cell-sub {
+    font-weight: 400;
+}

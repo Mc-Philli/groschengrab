@@ -70,6 +70,33 @@
             <p class="hint-text chart-fx-hint" data-chart="depot" style="display:none">Hinweis: Für einzelne Positionen sind keine historischen Kurse verfügbar, sie fehlen in dieser Kurve.</p>
         </section>
 
+        {{if .Allocations}}
+        <section class="card alloc" id="aufteilung">
+            <h2>Aufteilung</h2>
+            {{range $i, $a := .Allocations}}<input type="radio" name="alloc" id="alloc-{{$a.Key}}" class="alloc-radio" {{if eq $i 0}}checked{{end}}>{{end}}
+            <div class="period-selector alloc-tabs">
+                {{range .Allocations}}<label for="alloc-{{.Key}}" class="period-btn">{{.Title}}</label>{{end}}
+            </div>
+            {{range .Allocations}}
+            <div class="alloc-panel alloc-panel-{{.Key}}">
+                <div class="alloc-body">
+                    <div class="alloc-chart">{{.SVG}}</div>
+                    <ul class="alloc-legend">
+                        {{range .Slices}}
+                        <li>
+                            <span class="alloc-dot" style="background: {{.Color}}"></span>
+                            <span class="alloc-name">{{.Label}}{{if .Sub}}<span class="cell-sub">{{.Sub}}</span>{{end}}</span>
+                            <span class="alloc-pct">{{printf "%.1f" .Pct}} %<span class="cell-sub">{{chf .CHF}}</span></span>
+                        </li>
+                        {{end}}
+                    </ul>
+                </div>
+                {{if .Hint}}<p class="hint-text">{{.Hint}}</p>{{end}}
+            </div>
+            {{end}}
+        </section>
+        {{end}}
+
         {{range .Depots}}
         <section class="card depot-card">
             <details class="collapsible" data-key="depot-{{.Name}}" data-default="open">
@@ -115,6 +142,12 @@
                                     <input type="hidden" name="ticker" value="{{.Ticker}}">
                                     {{template "depot-select" (dict "Names" $.DepotNames "Field" "new_depot" "Selected" .Depot "Edit" true "Required" false)}}
                                     <label>Name <input type="text" name="name" value="{{.Name}}" size="22"></label>
+                                    <label>Region
+                                        <select name="region">
+                                            <option value="" {{if eq .Region "Nicht zugeordnet"}}selected{{end}}>– nicht zugeordnet –</option>
+                                            {{$r := .Region}}{{range $.Regions}}<option value="{{.}}" {{if eq . $r}}selected{{end}}>{{.}}</option>{{end}}
+                                        </select>
+                                    </label>
                                     <button type="submit" class="btn btn-small">Speichern</button>
                                 </form>
                                 <table class="lots-table stack">

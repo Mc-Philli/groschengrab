@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"slices"
 	"database/sql"
 	"fmt"
 	"html/template"
@@ -27,6 +28,13 @@ func (h *Handlers) Depot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	depots, totalCHF, gainCHF, missing := h.buildDepotViews(holdings)
+	regionsSaved := h.loadRegions()
+	for i := range depots {
+		for j := range depots[i].Positions {
+			p := &depots[i].Positions[j]
+			p.Region, p.RegionGuessed = regionFor(regionsSaved, p.Ticker, p.Name)
+		}
+	}
 
 	plans, err := h.loadSavingsPlans()
 	if err != nil {
@@ -47,6 +55,8 @@ func (h *Handlers) Depot(w http.ResponseWriter, r *http.Request) {
 		TotalGainCHF    float64
 		Prices          priceSummary
 		DayChange       dayChangeSummary
+		Allocations     []allocView
+		Regions         []string
 		Missing         int
 		SavingsPlans    []models.SavingsPlan
 		Accounts        []models.Account
@@ -64,6 +74,8 @@ func (h *Handlers) Depot(w http.ResponseWriter, r *http.Request) {
 		TotalGainCHF:    gainCHF,
 		Prices:          summarizePrices(depots, time.Now()),
 		DayChange:       summarizeDayChange(depots, time.Now()),
+		Allocations:     buildAllocations(depots, regionsSaved),
+		Regions:         regions,
 		Missing:         missing,
 		SavingsPlans:    plans,
 		Accounts:        accounts,
@@ -428,6 +440,16 @@ func (h *Handlers) MovePosition(w http.ResponseWriter, r *http.Request) {
 		to, name, from, ticker); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
+	}
+	if r.Form.Has("region") {
+		region := strings.TrimSpace(r.FormValue("region"))
+		if region != "" && !slices.Contains(regions, region) {
+			region = ""
+		}
+		if err := h.saveRegion(ticker, region); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
 	}
 	redirectWithMessage(w, r, "/depot", "success", fmt.Sprintf("%s gespeichert (Depot: %s).", ticker, depotDisplayName(to)))
 }

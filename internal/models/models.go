@@ -76,6 +76,9 @@ type PositionView struct {
 	DayChangePct float64
 	DayChangeCHF float64
 	DayLabel     string // "heute", "gestern", "Fr" …
+	// Region für die Aufteilung (gespeichert oder aus dem Namen geraten).
+	Region        string
+	RegionGuessed bool
 }
 
 // DepotView ist ein Depot (z. B. Saxo) mit seinen Positionen.
