@@ -129,23 +129,35 @@ func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.FormValue("name"))
 	password := r.FormValue("password")
 
+	keys := loginKeys(name, r.RemoteAddr)
+	if blocked, wait := h.logins.blocked(keys); blocked {
+		redirectWithMessage(w, r, "/login", "error",
+			"Zu viele falsche Versuche. Bitte in "+waitText(wait)+" nochmal probieren.")
+		return
+	}
+
 	var u models.User
 	err := h.db.QueryRow(`SELECT id, name, password_hash, role FROM users WHERE name = ?`, name).
 		Scan(&u.ID, &u.Name, &u.PasswordHash, &u.Role)
-
-	switch {
-	case err == sql.ErrNoRows:
-		redirectWithMessage(w, r, "/login", "error", "Name oder Passwort falsch.")
-		return
-	case err != nil:
+	if err != nil && err != sql.ErrNoRows {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
-	if u.PasswordHash == "" || bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(password)) != nil {
-		redirectWithMessage(w, r, "/login", "error", "Name oder Passwort falsch.")
+	hash := []byte(u.PasswordHash)
+	if err == sql.ErrNoRows || len(hash) == 0 {
+		hash = dummyHash // gleich lange rechnen, ob es den Namen gibt oder nicht
+	}
+	if bcrypt.CompareHashAndPassword(hash, []byte(password)) != nil || err == sql.ErrNoRows || u.PasswordHash == "" {
+		msg := "Name oder Passwort falsch."
+		if locked, lock := h.logins.fail(keys); locked {
+			msg = "Zu viele falsche Versuche. Die Anmeldung ist für " + waitText(lock) + " gesperrt."
+			h.notifyLoginLock(name, lock)
+		}
+		redirectWithMessage(w, r, "/login", "error", msg)
 		return
 	}
+	h.logins.success(keys)
 
 	if err := h.createSession(w, r, u.ID); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

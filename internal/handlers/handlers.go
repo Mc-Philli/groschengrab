@@ -16,10 +16,11 @@ type Handlers struct {
 	db     *sql.DB
 	tmpl   *template.Template
 	market marketData
+	logins *loginGuard
 }
 
 func New(db *sql.DB, tmpl *template.Template) *Handlers {
-	return &Handlers{db: db, tmpl: tmpl, market: yahooMarket{}}
+	return &Handlers{db: db, tmpl: tmpl, market: yahooMarket{}, logins: newLoginGuard()}
 }
 
 // Health wird von der Deploy-Pipeline nach jedem Neustart abgefragt.
