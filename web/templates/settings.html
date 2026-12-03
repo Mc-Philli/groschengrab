@@ -195,6 +195,12 @@
                     <input type="checkbox" name="notify_{{.Key}}" value="1" {{if .Enabled}}checked{{end}}>
                     <span><strong>{{.Label}}</strong><br><span class="hint-text">{{.Hint}}</span></span>
                 </label>
+                {{if eq .Key "pricealert"}}
+                <label class="push-threshold">Kursalarm ab ±
+                    <input type="text" inputmode="decimal" name="pricealert_threshold" value="{{$.Push.PriceThreshold}}" size="4" aria-label="Schwelle in Prozent"> %
+                    am Tag
+                </label>
+                {{end}}
                 {{end}}
                 <div class="form-actions">
                     <button type="submit" class="btn btn-primary">Speichern</button>

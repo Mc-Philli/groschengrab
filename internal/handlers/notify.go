@@ -33,6 +33,7 @@ var notifyTypes = []notifyType{
 	{Key: "bookings", Label: "Automatische Buchungen", Hint: "Daueraufträge gebucht, Sparpläne ausgeführt"},
 	{Key: "backup", Label: "Backup", Hint: "Backup älter als 36 Stunden oder Kopie fehlgeschlagen"},
 	{Key: "monthly", Label: "Monatsabschluss", Hint: "Am 1. um 8 Uhr: Einnahmen, Ausgaben und Sparquote des Vormonats"},
+	{Key: "pricealert", Label: "Kursalarm", Hint: "Depot oder eine Position bewegt sich an einem Tag stärker als die Schwelle, höchstens eine Nachricht pro Tag und Richtung"},
 	{Key: "security", Label: "Sicherheit", Hint: "Anmeldung nach mehreren falschen Passwörtern gesperrt"},
 	{Key: "reminders", Label: "Erinnerungen", Hint: "Kontoauszug importieren (nach 30 Tagen), Asset-Werte aktualisieren (nach einem Jahr)"},
 }
@@ -431,6 +432,17 @@ func (h *Handlers) PushSettings(w http.ResponseWriter, r *http.Request) {
 		settingsRedirect(w, r, "error", "Ungültige Eingabe.")
 		return
 	}
+	if v := r.FormValue("pricealert_threshold"); v != "" {
+		f, ok := parseThreshold(v)
+		if !ok {
+			settingsRedirect(w, r, "error", "Schwelle für den Kursalarm: bitte eine Zahl zwischen 0.5 und 50 (Prozent).")
+			return
+		}
+		if err := h.setSetting("pricealert_threshold", formatThreshold(f)); err != nil {
+			settingsRedirect(w, r, "error", err.Error())
+			return
+		}
+	}
 	for _, t := range notifyTypes {
 		v := "0"
 		if r.FormValue("notify_"+t.Key) == "1" {
@@ -446,12 +458,13 @@ func (h *Handlers) PushSettings(w http.ResponseWriter, r *http.Request) {
 
 // pushSettingsView sind die Daten für die Karte in den Einstellungen.
 type pushSettingsView struct {
-	Types   []notifyType
-	Devices []string
+	Types          []notifyType
+	Devices        []string
+	PriceThreshold string // Kursalarm ab ± so vielen Prozent
 }
 
 func (h *Handlers) pushSettingsView() pushSettingsView {
-	v := pushSettingsView{}
+	v := pushSettingsView{PriceThreshold: formatThreshold(h.priceAlertThreshold())}
 	for _, t := range notifyTypes {
 		t.Enabled = h.notifyEnabled(t.Key)
 		v.Types = append(v.Types, t)

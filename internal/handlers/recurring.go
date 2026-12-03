@@ -193,6 +193,7 @@ func recurringTitle(x models.RecurringTransaction) string {
 // StartScheduler prüft kurz nach dem Start und danach stündlich, ob
 // Daueraufträge oder Sparpläne fällig sind, und bucht sie.
 func (h *Handlers) StartScheduler() {
+	h.startPriceAlerts()
 	go func() {
 		time.Sleep(20 * time.Second)
 		for {
