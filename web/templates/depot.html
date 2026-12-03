@@ -74,7 +74,7 @@
         {{if .Allocations}}
         <section class="card alloc" id="aufteilung">
             <h2>Aufteilung</h2>
-            {{range $i, $a := .Allocations}}<input type="radio" name="alloc" id="alloc-{{$a.Key}}" class="alloc-radio" {{if eq $i 0}}checked{{end}}>{{end}}
+            {{range .Allocations}}<input type="radio" name="alloc" id="alloc-{{.Key}}" class="alloc-radio" {{if .Default}}checked{{end}}>{{end}}
             <div class="period-selector alloc-tabs">
                 {{range .Allocations}}<label for="alloc-{{.Key}}" class="period-btn">{{.Title}}</label>{{end}}
             </div>
@@ -93,6 +93,7 @@
                     </ul>
                 </div>
                 {{if .Hint}}<p class="hint-text">{{.Hint}}</p>{{end}}
+                {{if eq .Key "region"}}{{template "regiontarget" .}}{{end}}
             </div>
             {{end}}
         </section>
@@ -352,4 +353,82 @@
     </div>
     {{end}}
 </div>
+{{end}}
+
+{{define "regiontarget"}}
+{{with .Target}}
+<div class="target" id="ziel">
+    <h3 class="target-title">
+        Ziel-Aufteilung
+        {{if .InRange}}<span class="target-badge ok">im Ziel</span>{{else}}<span class="target-badge off">bis {{printf "%.1f" .MaxDiffPP}} Prozentpunkte daneben</span>{{end}}
+    </h3>
+    <ul class="target-list">
+        {{range .Rows}}
+        <li class="target-row {{.Status}}">
+            <div class="target-head">
+                <span class="alloc-dot" style="background: {{.Color}}"></span>
+                <span class="target-name">{{.Region}}</span>
+                <span class="target-diff">{{if eq .Status "ok"}}✓{{else}}{{printf "%+.1f" .DiffPP}} pp{{end}}</span>
+            </div>
+            <div class="target-bar" aria-hidden="true">
+                <span class="target-bar-ist" style="width: {{printf "%.1f" .IstPct}}%; background: {{.Color}}"></span>
+                {{if .ZielPct}}<span class="target-bar-ziel" style="left: {{printf "%.1f" .ZielPct}}%"></span>{{end}}
+            </div>
+            <div class="target-meta">Ist {{printf "%.1f" .IstPct}} % · Ziel {{printf "%.0f" .ZielPct}} %{{if .ETFs}} · {{.ETFs}}{{end}}</div>
+        </li>
+        {{end}}
+    </ul>
+
+    {{if .Monthly}}
+    <h3 class="target-title">Vorschlag für den nächsten Sparplan <span class="target-sub">{{chf .Monthly}} pro Monat</span></h3>
+    <ul class="target-buy">
+        {{range .Rows}}{{if or (ge .Buy 0.5) (ge .PlanNow 0.5)}}
+        <li>
+            <span class="target-name">{{.Region}}{{if .ETFs}}<span class="cell-sub">{{.ETFs}}</span>{{end}}</span>
+            <span class="target-buy-amount">{{chf .Buy}}<span class="cell-sub">bisher {{chf .PlanNow}}</span></span>
+        </li>
+        {{if .MissingETF}}<li class="target-warn">⚠️ Für {{.Region}} gibt es noch keinen ETF im Depot oder Sparplan.</li>{{end}}
+        {{end}}{{end}}
+    </ul>
+    <p class="hint-text">Der Vorschlag verteilt den Sparplan so, dass die Aufteilung näher ans Ziel kommt – ohne etwas zu verkaufen. Anpassen kannst du die Gewichte beim <a href="#sparplaene">Sparplan</a>.</p>
+    {{else}}
+    <p class="hint-text">Mit einem aktiven <a href="#sparplaene">Sparplan</a> steht hier, wie du ihn aufteilen solltest, um näher ans Ziel zu kommen.</p>
+    {{end}}
+    <p class="hint-text">Bis {{printf "%.0f" .Tolerance}} Prozentpunkte Abweichung gilt eine Region als im Ziel.</p>
+</div>
+{{end}}
+<details class="target-edit">
+    <summary>{{if .Target}}Ziel ändern{{else}}🎯 Ziel-Aufteilung festlegen{{end}}</summary>
+    <form method="POST" action="/depot/targets" class="target-form">
+        <div class="target-inputs">
+            {{range .TargetForm}}
+            <label>{{.Region}}
+                <span class="target-input"><input type="text" inputmode="decimal" name="target_{{.Region}}" value="{{.Value}}" placeholder="0"><span>%</span></span>
+            </label>
+            {{end}}
+        </div>
+        <p class="target-sum hint-text">Summe: <strong data-target-sum>–</strong> % (muss 100 % ergeben, leer lassen = 0)</p>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Ziel speichern</button>
+            {{if .Target}}<button type="submit" class="btn btn-secondary" name="clear" value="1" onclick="this.form.querySelectorAll('.target-inputs input').forEach(function (i) { i.value = ''; })">Ziel entfernen</button>{{end}}
+        </div>
+    </form>
+    <script>
+    (function () {
+        var form = document.currentScript.previousElementSibling;
+        var out = form.querySelector('[data-target-sum]');
+        function update() {
+            var sum = 0;
+            form.querySelectorAll('.target-inputs input').forEach(function (i) {
+                var v = parseFloat(i.value.replace(',', '.'));
+                if (!isNaN(v)) sum += v;
+            });
+            out.textContent = (Math.round(sum * 10) / 10).toString();
+            out.parentElement.classList.toggle('bad', Math.abs(sum - 100) > 0.05 && sum !== 0);
+        }
+        form.addEventListener('input', update);
+        update();
+    })();
+    </script>
+</details>
 {{end}}
