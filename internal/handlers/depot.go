@@ -47,6 +47,33 @@ func (h *Handlers) Depot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	allocations := buildAllocations(depots, regionsSaved)
+	if len(allocations) > 0 {
+		allocations[0].Default = true
+		targets, err := h.loadRegionTargets()
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		for i := range allocations {
+			a := &allocations[i]
+			if a.Key != "region" {
+				continue
+			}
+			colors := map[string]string{}
+			for _, s := range a.Slices {
+				colors[s.Label] = s.Color
+			}
+			values, etfs := regionValues(depots, regionsSaved)
+			a.Target = buildTargetView(values, etfs, targets, plans, regionsSaved, colors)
+			a.TargetForm = targetInputs(targets)
+			if a.Target != nil {
+				// Mit Ziel ist „Region" die wichtigste Ansicht.
+				allocations[0].Default, a.Default = false, true
+			}
+		}
+	}
+
 	data := struct {
 		Depots          []models.DepotView
 		DepotNames      []string
@@ -74,7 +101,7 @@ func (h *Handlers) Depot(w http.ResponseWriter, r *http.Request) {
 		TotalGainCHF:    gainCHF,
 		Prices:          summarizePrices(depots, time.Now()),
 		DayChange:       summarizeDayChange(depots, time.Now()),
-		Allocations:     buildAllocations(depots, regionsSaved),
+		Allocations:     allocations,
 		Regions:         regions,
 		Missing:         missing,
 		SavingsPlans:    plans,

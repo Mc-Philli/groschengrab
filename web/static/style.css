@@ -2278,6 +2278,155 @@ td.num .cell-sub {
     font-weight: 400;
 }
 
+
+/* Depot: Ziel-Aufteilung je Region */
+.target {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+.target-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 0.6rem;
+    font-size: 0.95rem;
+    margin: 0 0 0.6rem;
+}
+.target-title + .target-buy { margin-top: 0; }
+.target-list + .target-title { margin-top: 1.1rem; }
+.target-sub {
+    font-weight: 500;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+.target-badge {
+    font-size: 0.75rem;
+    font-weight: 650;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+}
+.target-badge.ok { background: var(--positive-soft); color: var(--positive); }
+.target-badge.off { background: var(--negative-soft); color: var(--negative); }
+.target-list,
+.target-buy {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.target-row {
+    padding: 0.5rem 0;
+}
+.target-head {
+    display: grid;
+    grid-template-columns: 12px 1fr auto;
+    gap: 10px;
+    align-items: start;
+    font-size: 0.9rem;
+}
+.target-name {
+    font-weight: 600;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.target-diff {
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.target-row.ok .target-diff { color: var(--positive); }
+.target-row.under .target-diff,
+.target-row.over .target-diff { color: var(--negative); }
+.target-bar {
+    position: relative;
+    height: 8px;
+    margin: 0.4rem 0 0.3rem 22px;
+    background: var(--surface-2);
+    border-radius: 999px;
+}
+.target-bar-ist {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 999px;
+}
+.target-bar-ziel {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--text);
+    border-radius: 1px;
+}
+.target-meta {
+    margin-left: 22px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+.target-buy li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+}
+.target-buy li:last-child { border-bottom: none; }
+.target-buy .cell-sub { display: block; }
+.target-buy-amount {
+    text-align: right;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.target-buy-amount .cell-sub { font-weight: 400; }
+.target-buy li.target-warn {
+    display: block;
+    color: var(--negative);
+    font-size: 0.82rem;
+}
+.target-edit {
+    margin-top: 1rem;
+}
+.target-edit > summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--accent);
+}
+.target-edit[open] > summary { margin-bottom: 0.75rem; }
+.target-inputs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.6rem 0.9rem;
+}
+.target-inputs label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+.target-input {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.25rem;
+}
+.target-input input {
+    width: 100%;
+    padding: 0.5rem 0.65rem;
+    font-size: 1rem;
+    text-align: right;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+.target-sum.bad strong { color: var(--negative); }
+.target-form .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
 /* Depot: Rendite im gewählten Zeitraum */
 .period-change {
     margin: -0.25rem 0 0.75rem;

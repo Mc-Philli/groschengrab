@@ -95,6 +95,10 @@ type allocView struct {
 	Slices     []allocSlice
 	SVG        template.HTML
 	Hint       string
+	Default    bool // dieser Reiter ist beim Öffnen gewählt
+	// Nur bei „Region": Ziel-Aufteilung und Formular dafür.
+	Target     *targetView
+	TargetForm []targetInput
 }
 
 var allocPalette = []string{"#4f5bd5", "#5fae94", "#e0a43a", "#d46a8c", "#3d7fa8", "#8aa04b", "#c7834a", "#8b6bc4", "#5b8f6a", "#d0574f"}

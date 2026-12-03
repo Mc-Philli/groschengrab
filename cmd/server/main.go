@@ -88,6 +88,7 @@ func main() {
 	mux.HandleFunc("POST /positions/reconcile", h.RequireAuth(h.ReconcilePosition))
 	mux.HandleFunc("POST /positions/move", h.RequireAuth(h.MovePosition))
 	mux.HandleFunc("GET /api/ticker-search", h.RequireAuth(h.TickerSearch))
+	mux.HandleFunc("POST /depot/targets", h.RequireAuth(h.SaveRegionTargets))
 	mux.HandleFunc("POST /depot/refresh-prices", h.RequireAuth(h.RefreshPrices))
 	mux.HandleFunc("POST /savings-plans", h.RequireAuth(h.CreateSavingsPlan))
 	mux.HandleFunc("POST /savings-plans/run", h.RequireAuth(h.RunSavingsPlansNow))
