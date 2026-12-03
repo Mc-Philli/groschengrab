@@ -2194,6 +2194,25 @@ td.num .cell-sub {
     font-size: 0.82rem;
 }
 
+
+.push-threshold {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: -4px 0 4px 30px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+.push-threshold input {
+    width: 4.5rem;
+    padding: 0.35rem 0.5rem;
+    font-size: 1rem;
+    text-align: right;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
 /* Depot: Tagesveränderung */
 .depot-hero-changes {
     display: flex;
