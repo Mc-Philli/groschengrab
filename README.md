@@ -230,6 +230,8 @@ Fertig:
 - Nächtliches Datenbank-Backup auf dem Pi inkl. Wiederherstellung, optional
   mit Kopie auf USB-Stick/Cloud; Status in den Einstellungen
 - Handytaugliches Layout mit Dunkelmodus
+- Chart.js und htmx liegen in fester Version in `web/static/vendor/` (kein
+  CDN, Updates bewusst per Austausch der Datei)
 - Buchungen bearbeiten (Salden werden automatisch korrigiert), Konten
   umbenennen und Saldo mit der Bank abgleichen
 - Daueraufträge (monatlich, vierteljährlich, halbjährlich, jährlich), werden
