@@ -52,6 +52,7 @@
                                 {{if .Active}}{{if .NextDue}} · nächste {{.NextDue}}{{else}} · beendet{{end}}{{else}} · ⏸ pausiert{{end}}
                             </span>
                             {{if .LastError}}<span class="recurring-error">⚠️ {{.LastError}}</span>{{end}}
+                            {{with .Mismatch}}<span class="recurring-error">💡 Die Bank buchte am {{.BankDate}} {{chf .BankAmount}} statt {{chf .Amount}}. Betrag anpassen?</span>{{end}}
                         </span>
                         <span class="num nowrap {{if eq .Kind "expense"}}amount-expense{{else if eq .Kind "income"}}amount-income{{else}}amount-transfer{{end}}">{{txchf .Kind .Amount}}</span>
                     </summary>
@@ -100,6 +101,42 @@
             <p class="empty-hint">Bitte zuerst ein Konto anlegen.</p>
             {{end}}
         </section>
+
+        {{if .Suggestions}}
+        <section class="card" id="vorschlaege">
+            <h2>Vorschläge aus deinen Buchungen</h2>
+            <p class="hint-text">Diese Zahlungen kommen regelmäßig mit ähnlichem Betrag vor. Als Dauerauftrag erfasst, bucht die App sie ab dem nächsten Termin selbst; frühere Termine werden nicht nachgebucht. Spätere Importe erkennen die Buchung dann als „vielleicht schon erfasst“.</p>
+            <div class="suggestion-list">
+                {{range .Suggestions}}
+                <div class="suggestion">
+                    <div class="suggestion-main">
+                        <span class="recurring-title">{{.Description}}</span>
+                        <span class="recurring-meta">{{if eq .EveryMonths 1}}monatlich{{else}}vierteljährlich{{end}} um den {{.Day}}. · {{.AccountName}} · {{.Count}}× gefunden, zuletzt {{.LastDate}}{{if .Category}} · {{.Category}}{{end}}</span>
+                        {{if .PrevAmount}}<span class="recurring-error">💡 Betrag geändert: vorher {{chf .PrevAmount}}, zuletzt {{chf .Amount}}</span>{{end}}
+                    </div>
+                    <span class="num nowrap {{if eq .Kind "expense"}}amount-expense{{else if eq .Kind "income"}}amount-income{{else}}amount-transfer{{end}}">{{txchf .Kind .Amount}}</span>
+                    <div class="plan-actions">
+                        <form method="POST" action="/recurring">
+                            <input type="hidden" name="kind" value="{{.Kind}}">
+                            <input type="hidden" name="account_id" value="{{.AccountID}}">
+                            {{if .ToAccountID}}<input type="hidden" name="to_account_id" value="{{.ToAccountID}}">{{end}}
+                            <input type="hidden" name="amount" value="{{printf "%.2f" .Amount}}">
+                            <input type="hidden" name="category" value="{{.Category}}">
+                            <input type="hidden" name="description" value="{{.Description}}">
+                            <input type="hidden" name="every_months" value="{{.EveryMonths}}">
+                            <input type="hidden" name="start_date" value="{{.StartDate}}">
+                            <button type="submit" class="btn btn-primary btn-small">Als Dauerauftrag übernehmen</button>
+                        </form>
+                        <form method="POST" action="/recurring/suggestions/dismiss">
+                            <input type="hidden" name="key" value="{{.Key}}">
+                            <button type="submit" class="btn btn-secondary btn-small">Ausblenden</button>
+                        </form>
+                    </div>
+                </div>
+                {{end}}
+            </div>
+        </section>
+        {{end}}
     </main>
 </body>
 </html>
