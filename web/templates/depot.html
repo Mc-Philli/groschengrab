@@ -25,7 +25,14 @@
             <div class="total-assets-label">Depot-Wert gesamt</div>
             <div class="total-assets-value">{{chf .TotalValueCHF}}</div>
             {{if .Depots}}
-            <div style="margin-top:0.5rem"><span class="gain {{if lt .TotalGainCHF 0.0}}down{{else}}up{{end}}">{{if lt .TotalGainCHF 0.0}}▼{{else}}▲{{end}} {{chf .TotalGainCHF}}</span></div>
+            <div class="depot-hero-changes">
+                {{with .DayChange}}{{if .Known}}
+                <span class="day-change {{if lt .CHF 0.0}}down{{else}}up{{end}}" title="Veränderung seit dem Schlusskurs des Vortags">
+                    {{.Label}} {{if lt .CHF 0.0}}▼{{else}}▲{{end}} {{chf .CHF}} ({{printf "%+.2f" .Pct}} %)
+                </span>
+                {{end}}{{end}}
+                <span class="gain {{if lt .TotalGainCHF 0.0}}down{{else}}up{{end}}" title="Gewinn/Verlust seit Kauf">Gesamt {{if lt .TotalGainCHF 0.0}}▼{{else}}▲{{end}} {{chf .TotalGainCHF}}</span>
+            </div>
             <div class="stat-tiles">
                 {{range .Depots}}
                 <div class="stat-tile depot">
@@ -63,6 +70,33 @@
             <p class="hint-text chart-fx-hint" data-chart="depot" style="display:none">Hinweis: Für einzelne Positionen sind keine historischen Kurse verfügbar, sie fehlen in dieser Kurve.</p>
         </section>
 
+        {{if .Allocations}}
+        <section class="card alloc" id="aufteilung">
+            <h2>Aufteilung</h2>
+            {{range $i, $a := .Allocations}}<input type="radio" name="alloc" id="alloc-{{$a.Key}}" class="alloc-radio" {{if eq $i 0}}checked{{end}}>{{end}}
+            <div class="period-selector alloc-tabs">
+                {{range .Allocations}}<label for="alloc-{{.Key}}" class="period-btn">{{.Title}}</label>{{end}}
+            </div>
+            {{range .Allocations}}
+            <div class="alloc-panel alloc-panel-{{.Key}}">
+                <div class="alloc-body">
+                    <div class="alloc-chart">{{.SVG}}</div>
+                    <ul class="alloc-legend">
+                        {{range .Slices}}
+                        <li>
+                            <span class="alloc-dot" style="background: {{.Color}}"></span>
+                            <span class="alloc-name">{{.Label}}{{if .Sub}}<span class="cell-sub">{{.Sub}}</span>{{end}}</span>
+                            <span class="alloc-pct">{{printf "%.1f" .Pct}} %<span class="cell-sub">{{chf .CHF}}</span></span>
+                        </li>
+                        {{end}}
+                    </ul>
+                </div>
+                {{if .Hint}}<p class="hint-text">{{.Hint}}</p>{{end}}
+            </div>
+            {{end}}
+        </section>
+        {{end}}
+
         {{range .Depots}}
         <section class="card depot-card">
             <details class="collapsible" data-key="depot-{{.Name}}" data-default="open">
@@ -81,7 +115,7 @@
                     <td data-label="Anzahl" class="num">{{qty .Quantity}}</td>
                     <td data-label="Ø Kaufpreis" class="num">{{printf "%.2f" .AvgPrice}}</td>
                     {{if .PriceAvailable}}
-                    <td data-label="Kurs" class="num"><span>{{printf "%.2f" .CurrentPrice}} {{.Currency}}{{if .PriceAsOf}}<span class="cell-sub">{{.PriceAsOf}}</span>{{end}}</span></td>
+                    <td data-label="Kurs" class="num"><span>{{printf "%.2f" .CurrentPrice}} {{.Currency}}{{if .HasDayChange}}<span class="cell-sub day-pct {{if lt .DayChangePct 0.0}}amount-expense{{else}}amount-income{{end}}" title="Seit Vortagesschluss">{{printf "%+.2f" .DayChangePct}} % {{.DayLabel}}</span>{{end}}{{if .PriceAsOf}}<span class="cell-sub">{{.PriceAsOf}}</span>{{end}}</span></td>
                     <td data-label="Wert" class="num"><span>{{if .FXAvailable}}<strong>{{chf .ValueCHF}}</strong>{{if ne .Currency "CHF"}}<span class="cell-sub">{{printf "%.2f" .CurrentValue}} {{.Currency}}</span>{{end}}{{else}}{{printf "%.2f" .CurrentValue}} {{.Currency}}<span class="cell-sub">kein Wechselkurs</span>{{end}}</span></td>
                     <td data-label="Gewinn/Verlust" class="num {{if lt .GainAbsolute 0.0}}amount-expense{{else}}amount-income{{end}}">
                         <span>{{if .FXAvailable}}{{chf .GainCHF}}{{else}}{{printf "%.2f" .GainAbsolute}} {{.Currency}}{{end}}<span class="cell-sub">{{printf "%+.1f" .GainPercent}} %</span></span>
@@ -108,6 +142,12 @@
                                     <input type="hidden" name="ticker" value="{{.Ticker}}">
                                     {{template "depot-select" (dict "Names" $.DepotNames "Field" "new_depot" "Selected" .Depot "Edit" true "Required" false)}}
                                     <label>Name <input type="text" name="name" value="{{.Name}}" size="22"></label>
+                                    <label>Region
+                                        <select name="region">
+                                            <option value="" {{if eq .Region "Nicht zugeordnet"}}selected{{end}}>– nicht zugeordnet –</option>
+                                            {{$r := .Region}}{{range $.Regions}}<option value="{{.}}" {{if eq . $r}}selected{{end}}>{{.}}</option>{{end}}
+                                        </select>
+                                    </label>
                                     <button type="submit" class="btn btn-small">Speichern</button>
                                 </form>
                                 <table class="lots-table stack">

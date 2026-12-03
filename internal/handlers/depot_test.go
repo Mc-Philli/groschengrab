@@ -16,6 +16,7 @@ type fakeMarket struct {
 	prices map[string]float64
 	cur    map[string]string
 	fx     map[string]float64
+	prev   map[string]float64 // Vortagesschluss (optional)
 }
 
 func (f fakeMarket) Quote(t string) (stocks.Quote, error) {
@@ -23,7 +24,7 @@ func (f fakeMarket) Quote(t string) (stocks.Quote, error) {
 	if !ok {
 		return stocks.Quote{}, fmt.Errorf("unbekannt: %s", t)
 	}
-	return stocks.Quote{Price: p, Currency: f.cur[t]}, nil
+	return stocks.Quote{Price: p, Currency: f.cur[t], PreviousClose: f.prev[t]}, nil
 }
 
 func (f fakeMarket) CHFRate(c string) (float64, error) {

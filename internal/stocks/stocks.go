@@ -17,6 +17,9 @@ type Quote struct {
 	Currency   string
 	FetchedAt  time.Time // wann die App den Kurs bei Yahoo abgefragt hat
 	MarketTime time.Time // Zeitpunkt des Kurses an der Börse (leer, wenn unbekannt)
+	// PreviousClose ist der Schlusskurs des vorherigen Handelstags (0 =
+	// unbekannt); daraus ergibt sich die Tagesveränderung.
+	PreviousClose float64
 }
 
 var (
@@ -69,6 +72,8 @@ type chartResponse struct {
 				RegularMarketPrice float64 `json:"regularMarketPrice"`
 				RegularMarketTime  int64   `json:"regularMarketTime"`
 				Currency           string  `json:"currency"`
+				PreviousClose      float64 `json:"previousClose"`
+				ChartPreviousClose float64 `json:"chartPreviousClose"`
 			} `json:"meta"`
 		} `json:"result"`
 	} `json:"chart"`
@@ -109,9 +114,13 @@ func fetchQuote(ticker string) (Quote, error) {
 	}
 
 	q := Quote{
-		Price:     meta.RegularMarketPrice,
-		Currency:  meta.Currency,
-		FetchedAt: time.Now(),
+		Price:         meta.RegularMarketPrice,
+		Currency:      meta.Currency,
+		FetchedAt:     time.Now(),
+		PreviousClose: meta.PreviousClose,
+	}
+	if q.PreviousClose <= 0 {
+		q.PreviousClose = meta.ChartPreviousClose
 	}
 	if meta.RegularMarketTime > 0 {
 		q.MarketTime = time.Unix(meta.RegularMarketTime, 0)
@@ -186,7 +195,8 @@ type chartHistoryResponse struct {
 	Chart struct {
 		Result []struct {
 			Meta struct {
-				Currency string `json:"currency"`
+				Currency           string  `json:"currency"`
+				ChartPreviousClose float64 `json:"chartPreviousClose"`
 			} `json:"meta"`
 			Timestamp  []int64 `json:"timestamp"`
 			Indicators struct {
@@ -242,6 +252,15 @@ func fetchHistory(ticker, yahooRange, yahooInterval string) ([]HistoryPoint, str
 
 	closes := result.Indicators.Quote[0].Close
 	var points []HistoryPoint
+	// Intraday: Schlusskurs des Vortags als Startpunkt um 00:00, damit die
+	// Kurve zeigt, wie sich der Kurs seit gestern verändert hat (bei selten
+	// gehandelten ETFs gibt es pro Tag oft nur ein, zwei Kurse).
+	if intraday && result.Meta.ChartPreviousClose > 0 && len(result.Timestamp) > 0 {
+		points = append(points, HistoryPoint{
+			Label: time.Unix(result.Timestamp[0], 0).Format("2006-01-02") + " 00:00",
+			Close: result.Meta.ChartPreviousClose,
+		})
+	}
 	for i, ts := range result.Timestamp {
 		if i >= len(closes) || closes[i] == nil {
 			continue
