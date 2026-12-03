@@ -1,3 +1,39 @@
-title,body,labels
-"Bug: App crashes on startup","The application crashes when...",bug;critical
-"Feature: Add dark mode","Users have requested...",enhancement
+title,body,labels,assignees,milestone
+"Budgets pro Kategorie","Monatslimit je Kategorie festlegen (z. B. Lebensmittel 800 CHF).
+
+- Fortschrittsbalken auf Start- und Analyse-Seite (grün, ab 80 % orange, darüber rot)
+- Push-Nachricht bei 80 % und bei Überschreitung (neue Benachrichtigungsart, abschaltbar)
+- Sparen/Sparplan zählt nicht als Ausgabe (wie auf der Analyse-Seite)
+- Optional: Rest-Budget pro Tag bis Monatsende","enhancement","",""
+"Buchungen suchen und filtern","Eigene Seite mit Suche über alle Buchungen.
+
+- Filter: Text (Beschreibung), Kategorie, Konto, Zeitraum, Betrag von/bis, Art (Einnahme/Ausgabe/Umbuchung)
+- Summe und Anzahl der Treffer
+- Treffer antippen öffnet die Buchung zum Bearbeiten
+- Beispiel: Was habe ich 2026 bei Coop ausgegeben?","enhancement","",""
+"Depot: Ziel-Aufteilung mit Rebalancing-Hinweis","Ziel je Region festlegen (z. B. Welt 70 % / Schweiz 30 %).
+
+- Anzeige der Abweichung in der Karte „Aufteilung“ (Ist vs. Ziel)
+- Vorschlag, wie der nächste Sparplan verteilt werden sollte, um die Abweichung abzubauen
+- Optional Push, wenn eine Region mehr als X Prozentpunkte abweicht","enhancement","",""
+"Depot: Kursalarm per Push","Push-Nachricht, wenn das Depot (oder eine einzelne Position) an einem Tag mehr als einen einstellbaren Wert (z. B. ±3 %) macht.
+
+- Basis: Tagesveränderung seit Vortagesschluss (gibt es schon)
+- Höchstens eine Nachricht pro Tag und Richtung
+- Schwelle und Ein/Aus in Einstellungen → Benachrichtigungen","enhancement","",""
+"Depot-Import von WillBe/Saxo","Transaktionsliste des Brokers (CSV oder PDF) hochladen.
+
+- Echte Kaufpreise, Gebühren und Anzahl statt der geschätzten Sparplan-Käufe
+- Vorschau wie beim WIR-Import, schon importierte Käufe erkennen
+- Danach entfällt das manuelle Abgleichen der Anzahl","enhancement","",""
+"Quittungsfoto als Beleg zur Buchung speichern","Beim Quittung-Scannen optional das (verkleinerte) Foto bei der Buchung ablegen.
+
+- Anzeige in der Buchung (Antippen = groß)
+- Speicherort auf dem Pi, im Backup enthalten
+- Löschen mit der Buchung","enhancement","",""
+"Backup-Kopie weg von der SD-Karte einrichten","Einmalige Einrichtung auf dem Pi (Code ist fertig, siehe README „Backups“).
+
+- /opt/household-app/backup.conf anlegen
+- USB-Stick mit nofail einhängen, Markierungsdatei .haushalt-backup anlegen, BACKUP_COPY_DIR setzen
+- Optional: rclone mit crypt für eine verschlüsselte Cloud-Kopie
+- Prüfen: Einstellungen → Backups zeigt die Kopie als ✓","","",""
