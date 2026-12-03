@@ -77,6 +77,7 @@ func main() {
 	mux.HandleFunc("POST /transactions/{id}/delete", h.RequireAuth(h.DeleteTransaction))
 	mux.HandleFunc("GET /recurring", h.RequireAuth(h.RecurringPage))
 	mux.HandleFunc("POST /recurring", h.RequireAuth(h.CreateRecurring))
+	mux.HandleFunc("POST /recurring/suggestions/dismiss", h.RequireAuth(h.DismissRecurringSuggestion))
 	mux.HandleFunc("POST /recurring/{id}", h.RequireAuth(h.UpdateRecurring))
 	mux.HandleFunc("POST /recurring/{id}/toggle", h.RequireAuth(h.ToggleRecurring))
 	mux.HandleFunc("POST /recurring/{id}/delete", h.RequireAuth(h.DeleteRecurring))

@@ -1357,6 +1357,28 @@ td.num .cell-sub {
     font-size: 0.82rem;
 }
 
+/* Dauerauftrag-Vorschläge */
+.suggestion-list {
+    display: grid;
+    gap: 0.75rem;
+}
+.suggestion {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.4rem 0.75rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--border);
+}
+.suggestion-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.suggestion .plan-actions {
+    grid-column: 1 / -1;
+}
+
 .recurring-item.paused > summary {
     opacity: 0.55;
 }

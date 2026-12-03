@@ -240,6 +240,10 @@ Fertig:
   umbenennen und Saldo mit der Bank abgleichen
 - Daueraufträge (monatlich, vierteljährlich, halbjährlich, jährlich), werden
   automatisch am Termin gebucht (Termine vor dem Anlegen werden nicht nachgebucht)
+- Dauerauftrag-Vorschläge: erkennt in den Buchungen der letzten 13 Monate
+  monatliche/vierteljährliche Zahlungen mit festem Betrag (Miete, Lohn, Abos),
+  übernimmt sie per Knopfdruck und meldet geänderte Beträge (auch bei
+  bestehenden Daueraufträgen)
 - Daueraufträge und Sparpläne: Termine an Wochenenden und Schweizer
   Bankfeiertagen werden erst am nächsten Werktag gebucht
 - Konto samt Buchungen löschen; „Neu anfangen" löscht alle Finanzdaten

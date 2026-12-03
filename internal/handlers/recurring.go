@@ -218,6 +218,7 @@ type recurringRow struct {
 	Title    string
 	Interval string
 	Form     txFormView
+	Mismatch *recurringMismatch // Bank bucht zuletzt einen anderen Betrag
 }
 
 // RecurringPage zeigt alle Daueraufträge und das Formular für neue.
@@ -238,6 +239,15 @@ func (h *Handlers) RecurringPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	suggestions, mismatches, err := h.suggestRecurring(time.Now())
+	if err != nil {
+		log.Printf("Dauerauftrag-Vorschläge: %v", err)
+	}
+	mismatchByID := map[int64]*recurringMismatch{}
+	for i := range mismatches {
+		mismatchByID[mismatches[i].ID] = &mismatches[i]
+	}
+
 	var rows []recurringRow
 	var monthlyIn, monthlyOut float64
 	for _, x := range list {
@@ -246,6 +256,7 @@ func (h *Handlers) RecurringPage(w http.ResponseWriter, r *http.Request) {
 			Title:                recurringTitle(x),
 			Interval:             IntervalLabel(x.EveryMonths),
 			Form:                 newTxFormView(accounts, categories, x.Kind, x.AccountID, x.ToAccountID, x.Amount, x.Category, x.Description),
+			Mismatch:             mismatchByID[x.ID],
 		})
 		if !x.Active {
 			continue
@@ -262,6 +273,7 @@ func (h *Handlers) RecurringPage(w http.ResponseWriter, r *http.Request) {
 
 	data := struct {
 		Rows            []recurringRow
+		Suggestions     []recurringSuggestion
 		NewForm         txFormView
 		Intervals       any
 		HasAccounts     bool
@@ -274,6 +286,7 @@ func (h *Handlers) RecurringPage(w http.ResponseWriter, r *http.Request) {
 		CurrentUserName string
 	}{
 		Rows:            rows,
+		Suggestions:     suggestions,
 		NewForm:         newTxFormView(accounts, categories, "expense", defaultAccount, 0, 0, "", ""),
 		Intervals:       recurringIntervals,
 		HasAccounts:     len(accounts) > 0,
@@ -343,7 +356,12 @@ func (h *Handlers) CreateRecurring(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	h.finishRecurringChange(w, r, "Dauerauftrag angelegt, erste Buchung am "+germanDate(start)+".")
+	msg = "Dauerauftrag angelegt."
+	sched := models.RecurringTransaction{StartDate: start, EveryMonths: every, EndDate: end, BookFrom: today()}
+	if next := nextRecurringDate(sched, "9999-12-31"); next != "" {
+		msg = "Dauerauftrag angelegt, nächste Buchung am " + germanDate(nextBusinessDay(next)) + "."
+	}
+	h.finishRecurringChange(w, r, msg)
 }
 
 // UpdateRecurring ändert einen Dauerauftrag. Bereits gebuchte Buchungen
