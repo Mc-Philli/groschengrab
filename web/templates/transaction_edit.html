@@ -17,11 +17,12 @@
         <div class="banner banner-error">⚠️ {{.ErrorMsg}}</div>
         {{end}}
 
-        <a href="/#buchungen" class="back-link">← Zurück</a>
+        <a href="{{if .Back}}{{.Back}}{{else}}/#buchungen{{end}}" class="back-link">← Zurück{{if .Back}} zur Suche{{end}}</a>
 
         <section class="card">
             <h2>Buchung bearbeiten</h2>
             <form method="POST" action="/transactions/{{.ID}}" class="form-grid">
+                {{if .Back}}<input type="hidden" name="back" value="{{.Back}}">{{end}}
                 {{template "txfields" .Form}}
                 <label>Datum<br>
                     <input type="date" name="booked_at" value="{{.BookedAt}}" required>
@@ -39,6 +40,7 @@
         <section class="card">
             <form method="POST" action="/transactions/{{.ID}}/delete"
                   onsubmit="return confirm('Diese Buchung wirklich löschen?')">
+                {{if .Back}}<input type="hidden" name="back" value="{{.Back}}">{{end}}
                 <button type="submit" class="btn btn-danger">Buchung löschen</button>
             </form>
         </section>

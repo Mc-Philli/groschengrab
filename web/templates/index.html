@@ -109,30 +109,9 @@
             <summary>
                 <h2>Letzte Buchungen {{if .Transactions}}<span class="collapsible-meta">{{len .Transactions}}</span>{{end}}</h2>
             </summary>
-            <p class="section-actions"><a href="/import" class="btn btn-secondary btn-small">📄 Auszug importieren</a></p>
+            <p class="section-actions"><a href="/transactions" class="btn btn-secondary btn-small">🔍 Suchen</a> <a href="/import" class="btn btn-secondary btn-small">📄 Auszug importieren</a></p>
             {{if .Transactions}}
-            <table class="tx-table">
-                <tr>
-                    <th>Datum</th><th>Konto</th><th>Kategorie</th>
-                    <th>Beschreibung</th><th>Von</th><th class="num">Betrag</th><th></th>
-                </tr>
-                {{range .Transactions}}
-                <tr>
-                    <td class="tx-desktop nowrap">{{.BookedAt}}</td>
-                    <td class="tx-desktop">{{.AccountName}}{{if eq .Kind "transfer"}} → {{.ToAccountName}}{{end}}</td>
-                    <td class="tx-desktop">{{if .Category}}<span class="badge">{{.Category}}</span>{{end}}</td>
-                    <td class="tx-desc"><a href="/transactions/{{.ID}}/edit" class="plain-link tx-link">{{if .Recurring}}🔁 {{end}}{{if .Description}}{{.Description}}{{else if .Category}}{{.Category}}{{else if eq .Kind "transfer"}}Umbuchung{{else}}–{{end}}</a></td>
-                    <td class="tx-desktop">{{.UserName}}</td>
-                    <td class="tx-meta">{{.BookedAt}} · {{.AccountName}}{{if eq .Kind "transfer"}} → {{.ToAccountName}}{{end}}{{if .Category}} · {{.Category}}{{end}} · {{.UserName}}</td>
-                    <td class="tx-amount num {{if eq .Kind "expense"}}amount-expense{{else if eq .Kind "income"}}amount-income{{else}}amount-transfer{{end}}">
-                        {{txchf .Kind .Amount}}
-                    </td>
-                    <td class="col-action">
-                        <a href="/transactions/{{.ID}}/edit" class="btn btn-secondary btn-small tx-edit" aria-label="Buchung bearbeiten"><span class="tx-edit-label">Bearbeiten</span></a>
-                    </td>
-                </tr>
-                {{end}}
-            </table>
+            {{template "txtable" (dict "Rows" .Transactions)}}
             {{else}}
             <p class="empty-hint">Noch keine Buchungen erfasst.</p>
             {{end}}

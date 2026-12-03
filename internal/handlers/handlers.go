@@ -436,7 +436,7 @@ func (h *Handlers) DeleteTransaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	redirectWithMessage(w, r, "/", "success", "Buchung gelöscht.")
+	redirectWithMessage(w, r, orHome(safeBack(r.FormValue("back"))), "success", "Buchung gelöscht.")
 }
 
 // CreateCategory verarbeitet das Formular "Kategorie anlegen" auf der
@@ -483,7 +483,11 @@ func (h *Handlers) DeleteCategory(w http.ResponseWriter, r *http.Request) {
 func redirectWithMessage(w http.ResponseWriter, r *http.Request, path, kind, message string) {
 	q := url.Values{}
 	q.Set(kind, message)
-	http.Redirect(w, r, path+"?"+q.Encode(), http.StatusSeeOther)
+	sep := "?"
+	if strings.Contains(path, "?") {
+		sep = "&"
+	}
+	http.Redirect(w, r, path+sep+q.Encode(), http.StatusSeeOther)
 }
 
 // parseAmount akzeptiert Schweizer Schreibweise: Punkt als Dezimaltrennzeichen,

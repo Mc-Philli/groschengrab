@@ -1498,6 +1498,43 @@ td.num .cell-sub {
     color: var(--text-muted, #888);
 }
 
+
+/* --- Buchungen suchen ---------------------------------------------------- */
+.search-row {
+    display: flex;
+    gap: 0.5rem;
+}
+.search-row input[type="search"] {
+    flex: 1;
+    min-width: 0;
+    padding: 0.6rem 0.75rem;
+    font-size: 1rem; /* iOS zoomt bei kleinerer Schrift ins Feld */
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+.search-filters {
+    margin-top: 0.75rem;
+}
+.search-filters > summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+}
+.search-filters:not([open]) > summary {
+    margin-bottom: 0;
+}
+.search-filters .form-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+.search-filters .form-grid {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
 /* Falls die Seite unter der Statusleiste beginnt (Notch), rutscht die
    Kopfzeile darunter. Normalerweise ist der Abstand 0. */
 .app-header {
