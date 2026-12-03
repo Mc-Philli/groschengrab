@@ -29,6 +29,8 @@
     canvas.style.display = 'block';
   }
 
+  const rangeLabels = { '1d': 'heute', '1m': 'im letzten Monat', '3m': 'in 3 Monaten', '6m': 'in 6 Monaten', '1y': 'in 1 Jahr', 'max': 'seit Beginn' };
+
   function setupPeriodChart(chartKey, canvasId, fetchUrl, defaultRange) {
     const canvas = document.getElementById(canvasId);
     if (!canvas) return;
@@ -128,6 +130,29 @@
         console.error('[' + chartKey + '] Diagramm konnte nicht gezeichnet werden:', e);
         showMessage(canvas, 'Diagramm konnte nicht gezeichnet werden. Details siehe Browser-Konsole (F12).');
         return;
+      }
+
+      // Rendite im Zeitraum (ohne Einzahlungen), nur beim Depot-Verlauf.
+      const changeEl = document.querySelector('.period-change[data-chart="' + chartKey + '"]');
+      if (changeEl) {
+        const c = data.change;
+        if (c) {
+          const fmt = new Intl.NumberFormat('de-CH', { style: 'currency', currency: 'CHF' });
+          const up = c.chf >= 0;
+          const pct = (up ? '+' : '') + c.pct.toFixed(2) + ' %';
+          changeEl.className = 'period-change ' + (up ? 'up' : 'down');
+          changeEl.innerHTML = '';
+          const main = document.createElement('strong');
+          main.textContent = (up ? '▲ ' : '▼ ') + fmt.format(Math.abs(c.chf)) + ' (' + pct + ')';
+          changeEl.appendChild(main);
+          const label = document.createElement('span');
+          label.textContent = ' ' + (rangeLabels[range] || '') +
+            (c.inflows > 0.5 ? ' · ohne ' + fmt.format(c.inflows) + ' Einzahlungen' : '');
+          changeEl.appendChild(label);
+          changeEl.hidden = false;
+        } else {
+          changeEl.hidden = true;
+        }
       }
 
       const hint = document.querySelector('.chart-fx-hint[data-chart="' + chartKey + '"]');

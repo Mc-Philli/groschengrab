@@ -197,11 +197,59 @@ func (h *Handlers) DepotHistory(w http.ResponseWriter, r *http.Request) {
 		points = append(points, ChartPoint{Label: display, Value: v})
 	}
 
+	var change *periodChange
+	if len(labels) >= 2 {
+		c := computePeriodChange(holdings, series, labels[0], labels[len(labels)-1], points[0].Value, points[len(points)-1].Value)
+		change = &c
+	}
+
 	respondJSON(w, struct {
-		Points             []ChartPoint `json:"points"`
-		Reference          float64      `json:"reference,omitempty"` // Vortagesschluss (1T)
-		HasForeignCurrency bool         `json:"hasForeignCurrency"`
-	}{Points: points, Reference: reference, HasForeignCurrency: missingSeries(holdings, series)})
+		Points             []ChartPoint  `json:"points"`
+		Reference          float64       `json:"reference,omitempty"` // Vortagesschluss (1T)
+		Change             *periodChange `json:"change,omitempty"`
+		HasForeignCurrency bool          `json:"hasForeignCurrency"`
+	}{Points: points, Reference: reference, Change: change, HasForeignCurrency: missingSeries(holdings, series)})
+}
+
+// periodChange ist die Wertentwicklung des Depots im gewählten Zeitraum,
+// ohne Einzahlungen: Käufe im Zeitraum (auch per Sparplan) erhöhen den Wert,
+// sind aber kein Gewinn und werden abgezogen.
+type periodChange struct {
+	CHF     float64 `json:"chf"`     // Gewinn/Verlust durch Kursbewegung
+	Pct     float64 `json:"pct"`     // bezogen auf Anfangswert + Einzahlungen
+	Inflows float64 `json:"inflows"` // Käufe im Zeitraum in CHF
+}
+
+// computePeriodChange rechnet aus Anfangs- und Endwert die Rendite. Käufe
+// zählen mit ihrem Kaufpreis zum Wechselkurs des Kauftags.
+func computePeriodChange(holdings []models.Holding, series map[string]tickerSeries, startLabel, endLabel string, startValue, endValue float64) periodChange {
+	startDay, endDay := startLabel, endLabel
+	if len(startDay) > 10 {
+		startDay = startDay[:10]
+	}
+	if len(endDay) > 10 {
+		endDay = endDay[:10]
+	}
+	var c periodChange
+	for _, hd := range holdings {
+		if hd.PurchaseDate <= startDay || hd.PurchaseDate > endDay {
+			continue // schon im Anfangswert oder erst nach dem Zeitraum
+		}
+		ts, ok := series[hd.Ticker]
+		if !ok {
+			continue
+		}
+		rate, ok := rateAt(ts.rates, ts.constant, ts.ratesSeries, hd.PurchaseDate)
+		if !ok {
+			continue
+		}
+		c.Inflows += hd.Quantity * hd.PurchasePrice * rate
+	}
+	c.CHF = endValue - startValue - c.Inflows
+	if base := startValue + c.Inflows; base > 0 {
+		c.Pct = c.CHF / base * 100
+	}
+	return c
 }
 
 // latestTradingDay behält nur die Intraday-Labels des jüngsten Handelstags

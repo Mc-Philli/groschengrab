@@ -2255,3 +2255,14 @@ td.num .cell-sub {
 .alloc-pct .cell-sub {
     font-weight: 400;
 }
+
+/* Depot: Rendite im gewählten Zeitraum */
+.period-change {
+    margin: -0.25rem 0 0.75rem;
+    font-size: 0.9rem;
+}
+.period-change span {
+    color: var(--text-muted);
+}
+.period-change.up strong { color: var(--positive); }
+.period-change.down strong { color: var(--negative); }
