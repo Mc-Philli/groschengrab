@@ -215,6 +215,8 @@ Fertig:
   aktualisieren" holt sofort neu, jede Position zeigt, von wann ihr Kurs ist
 - Tagesveränderung je Position und fürs ganze Depot (seit Vortagesschluss);
   die 1T-Kurve startet beim Vortagesschluss (gestrichelte Linie)
+- Rendite je Zeitraum über der Depot-Kurve (1T bis Max), Käufe/Sparpläne im
+  Zeitraum werden als Einzahlung herausgerechnet
 - Depot-Aufteilung als Ring-Diagramm nach ETF, Region und Handelswährung;
   die Region wird aus dem ETF-Namen vorgeschlagen und ist je Position änderbar
 - Sparpläne: monatlicher CHF-Betrag, aufgeteilt auf ETFs, werden automatisch
