@@ -1,5 +1,8 @@
 name: Import Issues
 on:
+  # Läuft einmal von selbst, wenn dieser Branch gepusht wird.
+  push:
+    branches: [issues-ideen]
   workflow_dispatch:
     inputs:
       file_path:
@@ -20,6 +23,6 @@ jobs:
       - name: Import Issues
         uses: dsanchezcr/issue-importer-action@v1.0.0
         with:
-          file-path: ${{ github.event.inputs.file_path }}
+          file-path: ${{ github.event.inputs.file_path || 'issues.csv' }}
           file-format: csv
           github-token: ${{ secrets.GITHUB_TOKEN }}
