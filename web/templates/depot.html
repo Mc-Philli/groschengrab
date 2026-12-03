@@ -25,7 +25,14 @@
             <div class="total-assets-label">Depot-Wert gesamt</div>
             <div class="total-assets-value">{{chf .TotalValueCHF}}</div>
             {{if .Depots}}
-            <div style="margin-top:0.5rem"><span class="gain {{if lt .TotalGainCHF 0.0}}down{{else}}up{{end}}">{{if lt .TotalGainCHF 0.0}}▼{{else}}▲{{end}} {{chf .TotalGainCHF}}</span></div>
+            <div class="depot-hero-changes">
+                {{with .DayChange}}{{if .Known}}
+                <span class="day-change {{if lt .CHF 0.0}}down{{else}}up{{end}}" title="Veränderung seit dem Schlusskurs des Vortags">
+                    {{.Label}} {{if lt .CHF 0.0}}▼{{else}}▲{{end}} {{chf .CHF}} ({{printf "%+.2f" .Pct}} %)
+                </span>
+                {{end}}{{end}}
+                <span class="gain {{if lt .TotalGainCHF 0.0}}down{{else}}up{{end}}" title="Gewinn/Verlust seit Kauf">Gesamt {{if lt .TotalGainCHF 0.0}}▼{{else}}▲{{end}} {{chf .TotalGainCHF}}</span>
+            </div>
             <div class="stat-tiles">
                 {{range .Depots}}
                 <div class="stat-tile depot">
@@ -81,7 +88,7 @@
                     <td data-label="Anzahl" class="num">{{qty .Quantity}}</td>
                     <td data-label="Ø Kaufpreis" class="num">{{printf "%.2f" .AvgPrice}}</td>
                     {{if .PriceAvailable}}
-                    <td data-label="Kurs" class="num"><span>{{printf "%.2f" .CurrentPrice}} {{.Currency}}{{if .PriceAsOf}}<span class="cell-sub">{{.PriceAsOf}}</span>{{end}}</span></td>
+                    <td data-label="Kurs" class="num"><span>{{printf "%.2f" .CurrentPrice}} {{.Currency}}{{if .HasDayChange}}<span class="cell-sub day-pct {{if lt .DayChangePct 0.0}}amount-expense{{else}}amount-income{{end}}" title="Seit Vortagesschluss">{{printf "%+.2f" .DayChangePct}} % {{.DayLabel}}</span>{{end}}{{if .PriceAsOf}}<span class="cell-sub">{{.PriceAsOf}}</span>{{end}}</span></td>
                     <td data-label="Wert" class="num"><span>{{if .FXAvailable}}<strong>{{chf .ValueCHF}}</strong>{{if ne .Currency "CHF"}}<span class="cell-sub">{{printf "%.2f" .CurrentValue}} {{.Currency}}</span>{{end}}{{else}}{{printf "%.2f" .CurrentValue}} {{.Currency}}<span class="cell-sub">kein Wechselkurs</span>{{end}}</span></td>
                     <td data-label="Gewinn/Verlust" class="num {{if lt .GainAbsolute 0.0}}amount-expense{{else}}amount-income{{end}}">
                         <span>{{if .FXAvailable}}{{chf .GainCHF}}{{else}}{{printf "%.2f" .GainAbsolute}} {{.Currency}}{{end}}<span class="cell-sub">{{printf "%+.1f" .GainPercent}} %</span></span>

@@ -213,6 +213,8 @@ Fertig:
   WillBe), Umrechnung in CHF, ISIN-Suche, Abgleich mit der Broker-Anzahl
 - Kurse: werden beim Seitenaufruf geholt und 15 Minuten gemerkt; „Kurse
   aktualisieren" holt sofort neu, jede Position zeigt, von wann ihr Kurs ist
+- Tagesveränderung je Position und fürs ganze Depot (seit Vortagesschluss);
+  die 1T-Kurve startet beim Vortagesschluss (gestrichelte Linie)
 - Sparpläne: monatlicher CHF-Betrag, aufgeteilt auf ETFs, werden automatisch
   gebucht (auch verpasste Termine), optional mit Kontobelastung
 - Sonstige Assets (Immobilie, Fahrzeug, Säule 3a, Bargeld, Schulden, …)

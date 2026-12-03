@@ -2134,3 +2134,26 @@ td.num .cell-sub {
 .push-type .hint-text {
     font-size: 0.82rem;
 }
+
+/* Depot: Tagesveränderung */
+.depot-hero-changes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+}
+.day-change {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 650;
+    border: 1px solid currentColor;
+}
+.day-change.up { color: var(--positive); }
+.day-change.down { color: var(--negative); }
+.day-pct {
+    font-weight: 600;
+}

@@ -71,6 +71,11 @@ type PositionView struct {
 	FXAvailable    bool
 	ValueCHF       float64
 	GainCHF        float64
+	// Tagesveränderung gegenüber dem Vortagesschluss (HasDayChange = bekannt).
+	HasDayChange bool
+	DayChangePct float64
+	DayChangeCHF float64
+	DayLabel     string // "heute", "gestern", "Fr" …
 }
 
 // DepotView ist ein Depot (z. B. Saxo) mit seinen Positionen.
@@ -80,6 +85,9 @@ type DepotView struct {
 	ValueCHF  float64
 	GainCHF   float64
 	Missing   int // Positionen ohne Kurs oder Wechselkurs (nicht im Wert enthalten)
+	// Summe der Tagesveränderungen und Wert zum Vortagesschluss (für %).
+	DayChangeCHF float64
+	DayBaseCHF   float64
 }
 
 // SavingsPlan ist ein Sparplan: fester CHF-Betrag pro Monat, aufgeteilt auf

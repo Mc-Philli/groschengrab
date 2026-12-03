@@ -178,15 +178,48 @@ func (h *Handlers) DepotHistory(w http.ResponseWriter, r *http.Request) {
 	}
 	sort.Strings(labels)
 
+	var reference float64
+	if uiRange == "1d" {
+		labels = latestTradingDay(labels)
+	}
 	points := make([]ChartPoint, 0, len(labels))
 	for _, label := range labels {
-		points = append(points, ChartPoint{Label: label, Value: depotValueAt(holdings, series, label)})
+		v := depotValueAt(holdings, series, label)
+		display := label
+		if uiRange == "1d" && len(label) == 16 {
+			// "2026-12-03 00:00" ist der Vortagesschluss, sonst nur die Uhrzeit.
+			display = label[11:]
+			if display == "00:00" {
+				display = "Vortag"
+				reference = v
+			}
+		}
+		points = append(points, ChartPoint{Label: display, Value: v})
 	}
 
 	respondJSON(w, struct {
 		Points             []ChartPoint `json:"points"`
+		Reference          float64      `json:"reference,omitempty"` // Vortagesschluss (1T)
 		HasForeignCurrency bool         `json:"hasForeignCurrency"`
-	}{Points: points, HasForeignCurrency: missingSeries(holdings, series)})
+	}{Points: points, Reference: reference, HasForeignCurrency: missingSeries(holdings, series)})
+}
+
+// latestTradingDay behält nur die Intraday-Labels des jüngsten Handelstags
+// (Börsen mit anderen Zeiten liefern sonst noch Kurse vom Vortag mit).
+func latestTradingDay(labels []string) []string {
+	latest := ""
+	for _, l := range labels {
+		if len(l) >= 10 && l[:10] > latest {
+			latest = l[:10]
+		}
+	}
+	out := labels[:0:0]
+	for _, l := range labels {
+		if len(l) >= 10 && l[:10] == latest {
+			out = append(out, l)
+		}
+	}
+	return out
 }
 
 // tickerSeries enthält Kurs- und CHF-Faktor-Reihe eines Tickers.

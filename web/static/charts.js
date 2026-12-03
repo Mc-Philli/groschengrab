@@ -3,7 +3,6 @@
   const css = getComputedStyle(document.documentElement);
   const cssVar = (name, fallback) => (css.getPropertyValue(name) || '').trim() || fallback;
   const lineColor = cssVar('--accent', '#4f5bd5');
-  const fillColor = 'color-mix(in srgb, ' + lineColor + ' 12%, transparent)';
   if (typeof Chart !== 'undefined') {
     Chart.defaults.color = cssVar('--text-muted', '#77716a');
     Chart.defaults.borderColor = cssVar('--border', '#ebe7e0');
@@ -42,8 +41,10 @@
 
     const container = document.querySelector('.period-selector[data-chart="' + chartKey + '"]');
     let chart = null;
+    let latest = 0; // nur die Antwort der zuletzt gewählten Zeitspanne zeichnen
 
     async function load(range) {
+      const request = ++latest;
       let data;
       try {
         const res = await fetch(fetchUrl + '?range=' + encodeURIComponent(range));
@@ -51,7 +52,11 @@
           throw new Error('HTTP ' + res.status);
         }
         data = await res.json();
+        // Langsamere ältere Antwort (z. B. 3M beim Seitenaufbau) darf die
+        // inzwischen gewählte Zeitspanne nicht überschreiben.
+        if (request !== latest) return;
       } catch (e) {
+        if (request !== latest) return;
         console.error('[' + chartKey + '] Diagrammdaten konnten nicht geladen werden:', e);
         showMessage(canvas, 'Daten konnten nicht geladen werden (' + e.message + '). Details siehe Browser-Konsole (F12).');
         return;
@@ -66,11 +71,21 @@
 
       const labels = points.map(p => p.label);
       const values = points.map(p => p.value);
+      // 1T: gestrichelte Linie auf Höhe des Vortagesschlusses; die Kurve ist
+      // darüber grün, darunter rot.
+      const ref = data.reference || null;
+      const refData = ref ? labels.map(() => ref) : [];
+      const last = values[values.length - 1];
+      const color = ref ? (last >= ref ? cssVar('--positive', '#15803d') : cssVar('--negative', '#d33c3c')) : lineColor;
+      const fill = 'color-mix(in srgb, ' + color + ' 12%, transparent)';
 
       try {
         if (chart) {
           chart.data.labels = labels;
           chart.data.datasets[0].data = values;
+          chart.data.datasets[0].borderColor = color;
+          chart.data.datasets[0].backgroundColor = fill;
+          chart.data.datasets[1].data = refData;
           chart.update();
         } else {
           chart = new Chart(canvas, {
@@ -79,19 +94,29 @@
               labels: labels,
               datasets: [{
                 data: values,
-                borderColor: lineColor,
-                backgroundColor: fillColor,
+                borderColor: color,
+                backgroundColor: fill,
                 fill: true,
                 tension: 0.15,
                 pointRadius: 0,
                 borderWidth: 2,
+              }, {
+                data: refData,
+                borderColor: cssVar('--text-muted', '#77716a'),
+                borderDash: [4, 4],
+                borderWidth: 1,
+                pointRadius: 0,
+                fill: false,
               }],
             },
             options: {
               responsive: true,
               maintainAspectRatio: false,
               interaction: { mode: 'index', intersect: false },
-              plugins: { legend: { display: false } },
+              plugins: {
+                legend: { display: false },
+                tooltip: { filter: item => item.datasetIndex === 0 },
+              },
               scales: {
                 x: { ticks: { maxTicksLimit: 8, autoSkip: true } },
                 y: { ticks: { callback: v => Number(v).toLocaleString('de-CH') } },

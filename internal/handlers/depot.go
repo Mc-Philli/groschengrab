@@ -46,6 +46,7 @@ func (h *Handlers) Depot(w http.ResponseWriter, r *http.Request) {
 		TotalValueCHF   float64
 		TotalGainCHF    float64
 		Prices          priceSummary
+		DayChange       dayChangeSummary
 		Missing         int
 		SavingsPlans    []models.SavingsPlan
 		Accounts        []models.Account
@@ -62,6 +63,7 @@ func (h *Handlers) Depot(w http.ResponseWriter, r *http.Request) {
 		TotalValueCHF:   totalCHF,
 		TotalGainCHF:    gainCHF,
 		Prices:          summarizePrices(depots, time.Now()),
+		DayChange:       summarizeDayChange(depots, time.Now()),
 		Missing:         missing,
 		SavingsPlans:    plans,
 		Accounts:        accounts,
@@ -200,6 +202,14 @@ func (h *Handlers) buildDepotViews(holdings []models.Holding) (depots []models.D
 				p.ValueCHF = p.CurrentValue * rate
 				// Vereinfachung: Einstandswert zum heutigen Wechselkurs.
 				p.GainCHF = p.GainAbsolute * rate
+				if q.PreviousClose > 0 {
+					// Heute gekaufte Anteile hatten gestern noch keinen Wert.
+					held := heldBefore(p.Lots, q.MarketTime)
+					p.HasDayChange = true
+					p.DayChangePct = (q.Price/q.PreviousClose - 1) * 100
+					p.DayChangeCHF = held * (q.Price - q.PreviousClose) * rate
+					p.DayLabel = dayLabel(q.MarketTime, time.Now())
+				}
 			}
 		}
 
@@ -214,6 +224,8 @@ func (h *Handlers) buildDepotViews(holdings []models.Holding) (depots []models.D
 		if p.FXAvailable {
 			d.ValueCHF += p.ValueCHF
 			d.GainCHF += p.GainCHF
+			d.DayChangeCHF += p.DayChangeCHF
+			d.DayBaseCHF += p.ValueCHF - p.DayChangeCHF
 		} else if p.Quantity != 0 {
 			d.Missing++
 		}
