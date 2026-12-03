@@ -33,6 +33,7 @@ var notifyTypes = []notifyType{
 	{Key: "bookings", Label: "Automatische Buchungen", Hint: "Daueraufträge gebucht, Sparpläne ausgeführt"},
 	{Key: "backup", Label: "Backup", Hint: "Backup älter als 36 Stunden oder Kopie fehlgeschlagen"},
 	{Key: "monthly", Label: "Monatsabschluss", Hint: "Am 1. um 8 Uhr: Einnahmen, Ausgaben und Sparquote des Vormonats"},
+	{Key: "security", Label: "Sicherheit", Hint: "Anmeldung nach mehreren falschen Passwörtern gesperrt"},
 	{Key: "reminders", Label: "Erinnerungen", Hint: "Kontoauszug importieren (nach 30 Tagen), Asset-Werte aktualisieren (nach einem Jahr)"},
 }
 

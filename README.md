@@ -206,7 +206,9 @@ deploy/           systemd-Units, Einrichtungs- und Backup-Skripte für den Pi
 
 Fertig:
 
-- Login/Mehrbenutzer (bcrypt + Sessions)
+- Login/Mehrbenutzer (bcrypt + Sessions); nach 5 falschen Passwörtern wird
+  die Anmeldung für den Namen bzw. das Gerät gesperrt (1 Min., dann doppelt
+  so lange, max. 1 Std.), optional mit Push-Nachricht
 - Konten, Buchungen, Umbuchungen, Kategorien und Kategorie-Regeln
 - CSV-Export/-Import
 - Aktien/ETF-Depot mit Kursabfrage (Yahoo Finance): mehrere Depots (z. B. Saxo,
