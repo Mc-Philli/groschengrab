@@ -37,6 +37,7 @@ func main() {
 	tmpl, err := template.New("").Funcs(template.FuncMap{
 		"static":    func(name string) string { return "/static/" + name + "?v=" + assetVersion },
 		"chf":       handlers.FormatCHF,
+		"chf0":      handlers.FormatCHFRounded,
 		"txchf":     handlers.FormatTransactionAmount,
 		"assetType": handlers.AssetTypeLabel,
 		"qty":       handlers.FormatQuantity,
