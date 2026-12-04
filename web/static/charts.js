@@ -169,11 +169,86 @@
       });
     }
 
+    // Steckt das Diagramm in einem zugeklappten Bereich (Startseite:
+    // „Verlauf"), wird es erst beim Aufklappen geladen.
+    const lazy = canvas.closest('details[data-chart-lazy]');
+    if (lazy && !lazy.open) {
+      lazy.addEventListener('toggle', function once() {
+        if (!lazy.open) return;
+        lazy.removeEventListener('toggle', once);
+        load(defaultRange);
+      });
+      return;
+    }
     load(defaultRange);
+  }
+
+  // Kleine Kurve ohne Achsen (Startseite) mit Veränderung im Zeitraum.
+  async function setupSparkline(canvasId, changeId, fetchUrl, range, rangeLabel) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas || typeof Chart === 'undefined') return;
+    let points;
+    try {
+      const res = await fetch(fetchUrl + '?range=' + encodeURIComponent(range));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      points = (await res.json()).points || [];
+    } catch (e) {
+      console.error('[sparkline] Daten konnten nicht geladen werden:', e);
+      canvas.closest('.sparkline-box').hidden = true;
+      return;
+    }
+    if (points.length < 2) {
+      canvas.closest('.sparkline-box').hidden = true;
+      return;
+    }
+    const values = points.map(p => p.value);
+    const first = values[0], last = values[values.length - 1];
+    const up = last >= first;
+    const color = up ? cssVar('--positive', '#15803d') : cssVar('--negative', '#d33c3c');
+    new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels: points.map(p => p.label),
+        datasets: [{
+          data: values,
+          borderColor: color,
+          backgroundColor: 'color-mix(in srgb, ' + color + ' 10%, transparent)',
+          fill: true,
+          tension: 0.25,
+          pointRadius: 0,
+          borderWidth: 2,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        events: [],
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: { x: { display: false }, y: { display: false } },
+        layout: { padding: { top: 2, bottom: 2 } },
+      },
+    });
+
+    const changeEl = document.getElementById(changeId);
+    if (!changeEl) return;
+    const fmt = new Intl.NumberFormat('de-CH', { style: 'currency', currency: 'CHF', maximumFractionDigits: 0 });
+    const diff = last - first;
+    changeEl.className = 'period-change home-change ' + (up ? 'up' : 'down');
+    changeEl.innerHTML = '';
+    const main = document.createElement('strong');
+    main.textContent = (up ? '▲ ' : '▼ ') + fmt.format(Math.abs(diff)) +
+      (first > 0 ? ' (' + (up ? '+' : '−') + Math.abs(diff / first * 100).toFixed(1) + ' %)' : '');
+    changeEl.appendChild(main);
+    const label = document.createElement('span');
+    label.textContent = ' ' + rangeLabel;
+    changeEl.appendChild(label);
+    changeEl.hidden = false;
   }
 
   document.addEventListener('DOMContentLoaded', function () {
     setupPeriodChart('networth', 'networth-chart', '/api/networth-history', '3m');
+    setupSparkline('networth-spark', 'networth-change', '/api/networth-history', '3m', 'in 3 Monaten');
     setupPeriodChart('depot', 'depot-chart', '/api/depot-history', '3m');
   });
 })();

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"math"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -32,6 +33,13 @@ func FormatCHF(amount float64) string {
 	}
 
 	return sign + "CHF " + grouped.String() + "." + pad2(fracPart)
+}
+
+// FormatCHFRounded rundet auf ganze Franken, z. B. 47819.6 -> "CHF 47'820"
+// (für Kacheln, in denen wenig Platz ist).
+func FormatCHFRounded(amount float64) string {
+	s := FormatCHF(math.Round(amount))
+	return strings.TrimSuffix(s, ".00")
 }
 
 // FormatTransactionAmount berücksichtigt zusätzlich, ob es sich um eine

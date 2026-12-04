@@ -292,19 +292,6 @@ func roundQuantity(q *float64) {
 	*q = math.Round(*q*1e6) / 1e6
 }
 
-// depotValueCHF liefert den aktuellen Gesamtwert aller Depots in CHF.
-func (h *Handlers) depotValueCHF() (total float64, missing int, err error) {
-	holdings, err := h.loadHoldings()
-	if err != nil {
-		return 0, 0, err
-	}
-	if len(holdings) == 0 {
-		return 0, 0, nil
-	}
-	_, total, _, missing = h.buildDepotViews(holdings)
-	return total, missing, nil
-}
-
 func (h *Handlers) loadHoldings() ([]models.Holding, error) {
 	rows, err := h.db.Query(`SELECT id, ticker, quantity, purchase_price, purchase_date, depot, name, source, savings_plan_id
 		FROM holdings ORDER BY depot, ticker, purchase_date, id`)

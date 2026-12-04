@@ -29,78 +29,91 @@ func (h *Handlers) Health(w http.ResponseWriter, r *http.Request) {
 	w.Write([]byte("ok"))
 }
 
-// Dashboard zeigt die Startseite: Gesamtvermögen, Konten, Buchungsformular
-// und die letzten Buchungen.
+// Dashboard zeigt die Startseite: Gesamtvermögen mit kleinem Verlauf, vier
+// Kacheln (Konten, Depot, Ausgaben des Monats, Assets) und die letzten
+// Buchungen. Erfasst wird über den +-Knopf.
 func (h *Handlers) Dashboard(w http.ResponseWriter, r *http.Request) {
-	accounts, err := h.loadAccounts()
+	data, err := h.dashboardData(time.Now())
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-
-	transactions, err := h.loadTransactions()
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	categories, err := h.loadCategories()
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	var accountsTotal float64
-	for _, a := range accounts {
-		accountsTotal += a.Balance
-	}
-	otherAssetsTotal, err := h.otherAssetsTotal()
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	depotTotal, depotMissing, err := h.depotValueCHF()
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	totalAssets := accountsTotal + otherAssetsTotal + depotTotal
-
-	data := struct {
-		Accounts         []models.Account
-		Transactions     []models.TransactionView
-		Categories       []models.Category
-		NewForm          txFormView
-		TotalAssets      float64
-		AccountsTotal    float64
-		OtherAssetsTotal float64
-		DepotTotal       float64
-		DepotMissing     int
-		ErrorMsg         string
-		SuccessMsg       string
-		Today            string
-		Page             string
-		CurrentUserName  string
-	}{
-		Accounts:         accounts,
-		Transactions:     transactions,
-		Categories:       categories,
-		NewForm:          newTxFormView(accounts, categories, "expense", firstAccountID(accounts), 0, 0, "", ""),
-		TotalAssets:      totalAssets,
-		AccountsTotal:    accountsTotal,
-		OtherAssetsTotal: otherAssetsTotal,
-		DepotTotal:       depotTotal,
-		DepotMissing:     depotMissing,
-		ErrorMsg:         r.URL.Query().Get("error"),
-		SuccessMsg:       r.URL.Query().Get("success"),
-		Today:            time.Now().Format("2006-01-02"),
-		Page:             "home",
-		CurrentUserName:  currentUser(r).Name,
-	}
-
+	data.ErrorMsg = r.URL.Query().Get("error")
+	data.SuccessMsg = r.URL.Query().Get("success")
+	data.CurrentUserName = currentUser(r).Name
 	if err := h.tmpl.ExecuteTemplate(w, "index.html", data); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
+}
+
+// dashboardRecent: so viele Buchungen zeigt die Startseite, der Rest ist
+// über die Suche erreichbar.
+const dashboardRecent = 5
+
+type dashboardView struct {
+	TotalAssets      float64
+	AccountsTotal    float64
+	AccountCount     int
+	DepotTotal       float64
+	DepotMissing     int
+	DepotDay         dayChangeSummary
+	HasDepot         bool
+	OtherAssetsTotal float64
+	AssetCount       int
+	MonthName        string
+	MonthKey         string
+	MonthExpense     float64
+	MonthIncome      float64
+	Transactions     []models.TransactionView
+	HasAccounts      bool
+	ErrorMsg         string
+	SuccessMsg       string
+	Page             string
+	CurrentUserName  string
+}
+
+func (h *Handlers) dashboardData(now time.Time) (dashboardView, error) {
+	v := dashboardView{Page: "home"}
+	accounts, err := h.loadAccounts()
+	if err != nil {
+		return v, err
+	}
+	for _, a := range accounts {
+		v.AccountsTotal += a.Balance
+	}
+	v.AccountCount, v.HasAccounts = len(accounts), len(accounts) > 0
+
+	if v.Transactions, err = h.loadTransactions(dashboardRecent); err != nil {
+		return v, err
+	}
+
+	assets, err := h.loadOtherAssets()
+	if err != nil {
+		return v, err
+	}
+	for _, a := range assets {
+		v.OtherAssetsTotal += signedAssetValue(a.Type, a.CurrentValue)
+	}
+	v.AssetCount = len(assets)
+
+	holdings, err := h.loadHoldings()
+	if err != nil {
+		return v, err
+	}
+	if len(holdings) > 0 {
+		depots, total, _, missing := h.buildDepotViews(holdings)
+		v.HasDepot, v.DepotTotal, v.DepotMissing = true, total, missing
+		v.DepotDay = summarizeDayChange(depots, now)
+	}
+
+	month := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+	v.MonthName, v.MonthKey = monthLong[now.Month()-1], month.Format("2006-01")
+	if v.MonthIncome, v.MonthExpense, _, err = h.monthTotals(month); err != nil {
+		return v, err
+	}
+
+	v.TotalAssets = v.AccountsTotal + v.OtherAssetsTotal + v.DepotTotal
+	return v, nil
 }
 
 // firstAccountID wählt das vorausgewählte Konto im Buchungsformular: das
@@ -187,7 +200,7 @@ func (h *Handlers) loadAccounts() ([]models.Account, error) {
 	return accounts, rows.Err()
 }
 
-func (h *Handlers) loadTransactions() ([]models.TransactionView, error) {
+func (h *Handlers) loadTransactions(limit int) ([]models.TransactionView, error) {
 	rows, err := h.db.Query(`
 		SELECT t.id, a.name, COALESCE(b.name, ''), u.name, t.amount, t.booked_at, COALESCE(t.category, ''), COALESCE(t.description, ''), t.kind, t.recurring_id IS NOT NULL
 		FROM transactions t
@@ -195,7 +208,7 @@ func (h *Handlers) loadTransactions() ([]models.TransactionView, error) {
 		LEFT JOIN accounts b ON b.id = t.to_account_id
 		JOIN users u ON u.id = t.user_id
 		ORDER BY t.booked_at DESC, t.id DESC
-		LIMIT 50`)
+		LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
 	}

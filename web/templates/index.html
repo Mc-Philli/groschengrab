@@ -21,101 +21,61 @@
         <div class="banner banner-success">✅ {{.SuccessMsg}}</div>
         {{end}}
 
-        <section class="card total-assets-card">
+        <section class="card total-assets-card home-hero">
             <div class="total-assets-label">Total Vermögen</div>
             <div class="total-assets-value">{{chf .TotalAssets}}</div>
-            <div class="stat-tiles">
-                <a href="#konten" class="stat-tile accounts">
-                    <span class="stat-label">💳 Konten</span>
-                    <span class="stat-value">{{chf .AccountsTotal}}</span>
-                </a>
-                <a href="/depot" class="stat-tile depot">
-                    <span class="stat-label">📈 Depot</span>
-                    <span class="stat-value">{{chf .DepotTotal}}</span>
-                </a>
-                <a href="/assets" class="stat-tile assets">
-                    <span class="stat-label">🏡 Assets</span>
-                    <span class="stat-value">{{chf .OtherAssetsTotal}}</span>
-                </a>
-            </div>
+            <p class="period-change home-change" id="networth-change" hidden></p>
+            <div class="sparkline-box"><canvas id="networth-spark" aria-label="Verlauf der letzten 3 Monate" role="img"></canvas></div>
             {{if .DepotMissing}}
             <p class="hint-text">⚠️ Für {{.DepotMissing}} Depot-Position(en) ist gerade kein Kurs verfügbar – sie fehlen in der Summe.</p>
             {{end}}
-        </section>
-
-        <section class="card">
-            <h2>Vermögensentwicklung</h2>
-            <div class="period-selector" data-chart="networth">
-                <button type="button" class="period-btn" data-range="1d">1T</button>
-                <button type="button" class="period-btn" data-range="1m">1M</button>
-                <button type="button" class="period-btn active" data-range="3m">3M</button>
-                <button type="button" class="period-btn" data-range="6m">6M</button>
-                <button type="button" class="period-btn" data-range="1y">1J</button>
-                <button type="button" class="period-btn" data-range="max">Max</button>
-            </div>
-            <div class="chart-box"><canvas id="networth-chart" height="280"></canvas></div>
-        </section>
-
-        <section class="card" id="konten">
-            <details class="collapsible" data-key="konten">
-            <summary>
-                <h2>Konten <span class="collapsible-meta">{{len .Accounts}} · {{chf .AccountsTotal}}</span></h2>
-            </summary>
-            {{if .Accounts}}
-            <table class="stack">
-                <tr><th>Name</th><th>Typ</th><th class="num">Saldo</th></tr>
-                {{range .Accounts}}
-                <tr>
-                    <td class="cell-title"><a href="/settings#konto-{{.ID}}" class="plain-link">{{.Name}}</a></td>
-                    <td data-label="Typ"><span class="badge">{{.Type}}</span></td>
-                    <td data-label="Saldo" class="num {{if lt .Balance 0.0}}amount-expense{{end}}">{{chf .Balance}}</td>
-                </tr>
-                {{end}}
-            </table>
-            <p class="hint-text">Umbenennen, Saldo abgleichen oder löschen: Konto antippen.</p>
-            {{else}}
-            <p class="empty-hint">Noch keine Konten angelegt. Leg zuerst eins in den <a href="/settings">Einstellungen</a> an.</p>
-            {{end}}
-            </details>
-        </section>
-
-        <section class="card" id="erfassen">
-            <details class="collapsible" data-key="erfassen">
-            <summary>
-                <h2>Buchung erfassen</h2>
-            </summary>
-            <p class="section-actions"><a href="/recurring" class="btn btn-secondary btn-small">🔁 Daueraufträge</a></p>
-            {{if .Accounts}}
-            <form method="POST" action="/transactions" class="form-grid">
-                {{template "txfields" .NewForm}}
-                <label>Datum<br>
-                    <input type="date" name="booked_at" value="{{.Today}}">
-                </label>
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">Buchen</button>
+            <details class="home-history" data-chart-lazy="networth">
+                <summary>Verlauf</summary>
+                <div class="period-selector" data-chart="networth">
+                    <button type="button" class="period-btn" data-range="1m">1M</button>
+                    <button type="button" class="period-btn active" data-range="3m">3M</button>
+                    <button type="button" class="period-btn" data-range="6m">6M</button>
+                    <button type="button" class="period-btn" data-range="1y">1J</button>
+                    <button type="button" class="period-btn" data-range="max">Max</button>
                 </div>
-            </form>
-            {{if not .Categories}}
-            <p class="hint-text">Tipp: Lege Kategorien in den <a href="/settings">Einstellungen</a> an, damit sie hier auswählbar sind.</p>
-            {{end}}
-            {{else}}
-            <p class="empty-hint">Bitte zuerst ein Konto anlegen.</p>
-            {{end}}
+                <div class="chart-box"><canvas id="networth-chart" height="240"></canvas></div>
             </details>
         </section>
 
-        <section class="card" id="buchungen">
-            <details class="collapsible" data-key="buchungen" data-default="open">
-            <summary>
-                <h2>Letzte Buchungen {{if .Transactions}}<span class="collapsible-meta">{{len .Transactions}}</span>{{end}}</h2>
-            </summary>
-            <p class="section-actions"><a href="/transactions" class="btn btn-secondary btn-small">🔍 Suchen</a> <a href="/import" class="btn btn-secondary btn-small">📄 Auszug importieren</a></p>
+        <nav class="home-tiles" aria-label="Übersicht">
+            <a href="/settings#konten" class="home-tile accounts">
+                <span class="home-tile-label">💳 Konten</span>
+                <span class="home-tile-value">{{chf0 .AccountsTotal}}</span>
+                <span class="home-tile-sub">{{if .HasAccounts}}{{.AccountCount}} {{if eq .AccountCount 1}}Konto{{else}}Konten{{end}}{{else}}Konto anlegen{{end}}</span>
+            </a>
+            <a href="/depot" class="home-tile depot">
+                <span class="home-tile-label">📈 Depot</span>
+                <span class="home-tile-value">{{chf0 .DepotTotal}}</span>
+                {{with .DepotDay}}{{if .Known}}
+                <span class="home-tile-sub {{if lt .CHF 0.0}}down{{else}}up{{end}}">{{if lt .CHF 0.0}}▼{{else}}▲{{end}} {{printf "%+.1f" .Pct}} % {{if eq .Label "Heute"}}heute{{else}}letzter Tag{{end}}</span>
+                {{else}}<span class="home-tile-sub">{{if $.HasDepot}}Kurse gerade nicht verfügbar{{else}}Noch keine Positionen{{end}}</span>{{end}}{{end}}
+            </a>
+            <a href="/report?month={{.MonthKey}}" class="home-tile month">
+                <span class="home-tile-label">🧾 {{.MonthName}}</span>
+                <span class="home-tile-value">{{chf0 .MonthExpense}}</span>
+                <span class="home-tile-sub">ausgegeben{{if .MonthIncome}} · {{chf0 .MonthIncome}} rein{{end}}</span>
+            </a>
+            <a href="/assets" class="home-tile assets">
+                <span class="home-tile-label">🏡 Assets</span>
+                <span class="home-tile-value">{{chf0 .OtherAssetsTotal}}</span>
+                <span class="home-tile-sub">{{if .AssetCount}}{{.AssetCount}} {{if eq .AssetCount 1}}Wert{{else}}Werte{{end}}{{else}}Noch keine erfasst{{end}}</span>
+            </a>
+        </nav>
+
+        <section class="card home-recent" id="buchungen">
+            <h2>Letzte Buchungen <a href="/transactions" class="home-more">Alle ›</a></h2>
             {{if .Transactions}}
             {{template "txtable" (dict "Rows" .Transactions)}}
+            {{else if .HasAccounts}}
+            <p class="empty-hint">Noch keine Buchungen. Über den +-Knopf erfasst du eine Ausgabe oder importierst einen Kontoauszug.</p>
             {{else}}
-            <p class="empty-hint">Noch keine Buchungen erfasst.</p>
+            <p class="empty-hint">Leg zuerst ein Konto in den <a href="/settings">Einstellungen</a> an.</p>
             {{end}}
-            </details>
         </section>
     </main>
     <script src="{{static "vendor/chart-4.6.1.umd.min.js"}}"></script>
